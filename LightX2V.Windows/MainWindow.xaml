@@ -134,7 +134,7 @@
   </Grid>
   <Border x:Name="Inspector" Grid.Column="2" Background="#FAFAFA" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Visibility="{Binding ShowInspector,Converter={StaticResource Bool}}">
    <Grid><Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="*" MinHeight="0"/></Grid.RowDefinitions>
-    <ScrollViewer x:Name="InspectorScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel>
+    <ScrollViewer x:Name="InspectorScroll" Template="{StaticResource InspectorScrollTemplate}" Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel>
      <local:InspectorExpander x:Name="ModelSection" IsEnabled="{Binding HasSelectedModel}" Style="{StaticResource SidebarSection}" IsExpanded="{Binding ModelExpanded,Mode=TwoWay}" AutomationProperties.Name="{Binding T[Model preparation]}">
 <local:InspectorExpander.Header><Grid Height="54"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions><TextBlock x:Name="ModelHeading" Text="{Binding T[Model preparation]}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/><Viewbox Grid.Column="1" Width="15" Height="15" VerticalAlignment="Center"><Path Data="{StaticResource CubeGeometry}" Stroke="{StaticResource Muted}" StrokeThickness="1.5"/></Viewbox></Grid></local:InspectorExpander.Header>
       <StackPanel x:Name="ModelSectionContent" Margin="20,14,20,16">

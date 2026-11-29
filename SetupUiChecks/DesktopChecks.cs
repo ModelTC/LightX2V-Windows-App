@@ -141,6 +141,9 @@ internal static partial class Program
     }
     static async Task CheckInspectorDisclosure(MainWindow window)
     {
+        var scroll=(ScrollViewer)window.FindName("InspectorScroll");
+        var width=((FrameworkElement)scroll.Content).ActualWidth;
+        Check(Math.Abs(width-scroll.ActualWidth)<1,"Inspector content occupies the full viewport with both sections expanded");
         foreach (var name in new[] { "ModelSection", "ParametersSection" })
         {
             var section = (Expander)window.FindName(name);
@@ -177,6 +180,7 @@ internal static partial class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(!section.IsExpanded && body.Visibility == Visibility.Collapsed && body.Opacity == 0
                 && ((RotateTransform)path.RenderTransform).Angle == 0, name + " is fully collapsed after the transition");
+            Check(Math.Abs(((FrameworkElement)scroll.Content).ActualWidth-width)<1,"Collapsing "+name+" preserves the inspector content width");
             toggle.Toggle();
             if (SystemParameters.ClientAreaAnimation)
                 await Task.Delay(320);
