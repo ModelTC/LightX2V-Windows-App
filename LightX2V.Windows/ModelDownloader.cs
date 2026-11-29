@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace LightX2V.Windows;
 
 public sealed record ModelDownloadRequest(string Resource,string Source,string Destination,string Python,string Workspace);
-public sealed record ModelDownloadProgress(string Phase,string File,double Percent,double BytesPerSecond,string Source="",double? EtaSeconds=null);
+public sealed record ModelDownloadProgress(string Phase,string File,double Percent,double BytesPerSecond,string Source="",double? EtaSeconds=null,int RetryDelay=0);
 public sealed record ModelDownloadResult(bool Completed,bool Cancelled=false,string Message="");
 public interface IModelDownloader
 {
@@ -42,6 +42,8 @@ public sealed class NativeModelDownloader : IModelDownloader
                         double? eta=value.TryGetProperty("etaSeconds",out var estimate)&&estimate.ValueKind==JsonValueKind.Number?estimate.GetDouble():null;
                         progress.Report(new(value.GetProperty("phase").GetString()??"downloading",value.TryGetProperty("file",out var file)?file.GetString()??"":"",total>0?Math.Clamp(done/total*100,0,100):0,value.GetProperty("bytesPerSecond").GetDouble(),EtaSeconds:eta));
                     }
+                    else if(kind.GetString()=="download_retry")
+                        progress.Report(new("retrying","",0,0,RetryDelay:value.GetProperty("delaySeconds").GetInt32()));
                     else if(kind.GetString()=="download_source")
                     {
                         var source=value.GetProperty("source").GetString()??"";

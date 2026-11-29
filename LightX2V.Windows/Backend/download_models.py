@@ -2,6 +2,9 @@
 import argparse
 from collections import deque
 import hashlib
+import http.client
+import ssl
+import urllib.error
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -104,6 +107,31 @@ def metadata(resource, source, timeout=30, check=lambda: None, deadline=None):
 class Cancelled(Exception): pass
 
 
+class InterruptedTransfer(OSError): pass
+
+
+RECONNECT_DELAYS = (3, 6, 12, 24, 48, 60, 60, 60)
+
+
+def retryable(error):
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (408, 429, 500, 502, 503, 504)
+    if isinstance(error, urllib.error.URLError):
+        return not isinstance(error.reason, ssl.SSLCertVerificationError)
+    return isinstance(error, (InterruptedTransfer, TimeoutError, ConnectionError, http.client.IncompleteRead))
+
+
+def wait_for_reconnect(delay, check):
+    deadline = time.monotonic() + delay
+    while True:
+        check()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return
+        time.sleep(min(.2, remaining))
+
+
+
 def select_sources(resource, check):
     """Measure the actual weight route, including connection and first-byte time."""
     deadline = time.monotonic() + SOURCE_PROBE_TIMEOUT
@@ -182,7 +210,7 @@ def select_sources(resource, check):
         for future in pending:
             future.cancel()
     if not available:
-        raise OSError('Neither model download source is reachable. Check your connection and retry.')
+        raise InterruptedTransfer('Neither model download source is reachable. Check your connection and retry.')
     return [(source, files) for source, files, speed in sorted(available, key=lambda item: item[2], reverse=True)]
 
 
@@ -308,7 +336,7 @@ def parallel_download(spec, part, check, progress, transferred):
                             output.write(block)
                             received += len(block)
                             with lock: inflight[index]=received;transferred[0]+=len(block)
-                        if received!=last-first+1: raise ValueError('Incomplete model byte range.')
+                        if received!=last-first+1: raise InterruptedTransfer('Incomplete model byte range.')
                         os.fsync(output.fileno())
                 with lock:
                     completed.add(index);inflight.pop(index,None);persist()
@@ -455,7 +483,7 @@ def download_files(root, files, check):
                             if offset > spec['size']: raise ValueError('Downloaded file exceeds the repository size.')
                             progress(spec['path'],offset)
                 if offset < spec['size']:
-                    raise OSError('The model download ended before the complete file arrived. Retrying from the saved position.')
+                    raise InterruptedTransfer('The model download ended before the complete file arrived. Retrying from the saved position.')
                 progress(spec['path'],phase='checking')
                 if not verified(part,spec):
                     part.unlink(missing_ok=True)
@@ -481,23 +509,34 @@ def run(request, parent):
     def check():
         if cancel.exists() or not parent_alive(parent): raise Cancelled()
     check(); emit('download_status', message='Reading repository files')
-    if source == 'auto':
-        emit('download_source', source='auto', fallback=False)
-        sources = select_sources(resource, check)
-    else:
-        sources = [(source, metadata(resource, source, check=check))]
-    for index, (source, files) in enumerate(sources):
-        check()
-        emit('download_source', source=source, fallback=index > 0)
-        try:
-            total = download_files(root, files, check)
-            break
-        except Cancelled:
-            raise
-        except Exception:
-            if index == len(sources)-1:
+    def transfer():
+        if source == 'auto':
+            emit('download_source', source='auto', fallback=False)
+            sources = select_sources(resource, check)
+        else:
+            sources = [(source, metadata(resource, source, check=check))]
+        for index, (route, files) in enumerate(sources):
+            check()
+            emit('download_source', source=route, fallback=index > 0)
+            try:
+                return route, files, download_files(root, files, check)
+            except Cancelled:
                 raise
-    (root/'.lightx2v-model.json').write_text(json.dumps(dict(repository=REPOSITORIES[resource],source=source,files=files),indent=2),encoding='utf-8')
+            except Exception:
+                if index == len(sources)-1:
+                    raise
+
+    for attempt in range(len(RECONNECT_DELAYS)+1):
+        try:
+            actual_source, files, total = transfer()
+            break
+        except Exception as error:
+            if not retryable(error) or attempt == len(RECONNECT_DELAYS):
+                raise
+            delay = RECONNECT_DELAYS[attempt]
+            emit('download_retry', delaySeconds=delay, attempt=attempt+1, message=str(error))
+            wait_for_reconnect(delay, check)
+    (root/'.lightx2v-model.json').write_text(json.dumps(dict(repository=REPOSITORIES[resource],source=actual_source,files=files),indent=2),encoding='utf-8')
     emit('download_done',status='completed',destination=str(root),completed=total,total=total)
 
 

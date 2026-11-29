@@ -7,6 +7,7 @@ internal static class SetupStrings
         ["Choose a folder or paste its full path"]="选择文件夹，或粘贴完整路径",
         ["Choose python.exe or search local environments"]="选择环境中的 python.exe，或搜索本机环境",
         ["Skip for now"]="暂时跳过",
+        ["Connection interrupted. Retrying in {0} seconds…"]="下载连接中断，将在 {0} 秒后自动重试…",
         ["Setup complete"]="配置完成",
         ["Start creating"]="开始创作",
         ["You're all set. Let your ideas take shape!"]="准备就绪，开始创作吧！",

@@ -334,7 +334,8 @@ public sealed partial class MainViewModel
                 card.UpdateDownloadEstimate(value.Phase, value.EtaSeconds);
                 if (value.Source.Length > 0) card.ActiveDownloadSource = value.Source;
                 var sourceName = card.ActiveDownloadSource == "modelScope" ? "ModelScope" : "Hugging Face";
-                if (value.Phase == "selecting_source") card.SetStatus("Selecting a download source…");
+                if (value.Phase == "retrying") card.Status = string.Format(T["Connection interrupted. Retrying in {0} seconds…"],value.RetryDelay);
+                else if (value.Phase == "selecting_source") card.SetStatus("Selecting a download source…");
                 else if (value.Phase is "source_selected" or "switching_source")
                     card.Status = string.Format(T[value.Phase == "switching_source" ? "Switching download source to {0}…" : "Downloading from {0}"], sourceName);
                 else

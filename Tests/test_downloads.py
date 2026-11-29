@@ -302,13 +302,14 @@ class SourceFallbackTests(unittest.TestCase):
             root = Path(directory)
             metadata = stack.enter_context(patch.object(downloads, 'metadata', return_value=[]))
             select = stack.enter_context(patch.object(downloads, 'select_sources'))
-            download = stack.enter_context(patch.object(downloads, 'download_files', side_effect=urllib.error.URLError('offline')))
+            download = stack.enter_context(patch.object(downloads, 'download_files', side_effect=[urllib.error.URLError('offline'), 0]))
             stack.enter_context(patch.object(downloads, 'emit'))
-            with self.assertRaises(urllib.error.URLError):
-                downloads.run(dict(resource='turbo', source='modelScope', destination=str(root), cancelFile=str(root/'cancel')), 0)
+            wait = stack.enter_context(patch.object(downloads, "wait_for_reconnect"))
+            downloads.run(dict(resource='turbo', source='modelScope', destination=str(root), cancelFile=str(root/'cancel')), 0)
             select.assert_not_called()
             self.assertEqual(metadata.call_args.args, ('turbo', 'modelScope'))
-            self.assertEqual(download.call_count, 1)
+            self.assertEqual(download.call_count, 2)
+            wait.assert_called_once()
 
 
 class TransferFailureTests(unittest.TestCase):
@@ -352,6 +353,34 @@ class TransferFailureTests(unittest.TestCase):
             downloads.download_files(root, [spec], lambda: None)
             self.assertEqual((root/'model.bin').read_bytes(), data)
             self.assertEqual(requests, [None, 'bytes=4-'])
+
+    def test_automatic_reconnect_resumes_after_short_retries_are_exhausted(self):
+        content = b'abcdefgh'
+        offsets = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                offset = int(self.headers.get('Range', 'bytes=0-')[6:-1])
+                offsets.append(offset)
+                self.send_response(206 if offset else 200)
+                if offset:
+                    self.send_header('Content-Range', f'bytes {offset}-7/8')
+                self.end_headers()
+                self.wfile.write(content[offset:offset+1] if len(offsets)<=3 else content[offset:])
+
+            def log_message(self, *args):
+                pass
+
+        with self.serve(Handler) as base, tempfile.TemporaryDirectory() as directory, contextlib.ExitStack() as stack:
+            root = Path(directory).resolve()
+            spec = dict(path='weights.bin', size=8, sha256=hashlib.sha256(content).hexdigest(), url=base+'/file')
+            stack.enter_context(patch.object(downloads,'metadata',return_value=[spec]))
+            stack.enter_context(patch.object(downloads,'RECONNECT_DELAYS',(0,)))
+            events = stack.enter_context(patch.object(downloads,'emit'))
+            downloads.run(dict(resource='turbo',source='modelScope',destination=str(root),cancelFile=str(root/'cancel')),0)
+            self.assertEqual(offsets,[0,1,2,3])
+            self.assertEqual((root/'weights.bin').read_bytes(),content)
+            self.assertTrue(any(call.args==('download_retry',) for call in events.call_args_list))
 
     def test_exhausted_eof_retries_keep_the_prefix_for_next_attempt(self):
         data = b'abcdefgh'
