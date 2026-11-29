@@ -19,7 +19,7 @@
 
 [将 Latest 晋升为 Stable](https://github.com/ModelTC/LightX2V-Windows-App/actions/workflows/promote-stable.yml)
 
-**Windows 首次启动**：运行 `LightX2V-Setup.exe`，点击「立即安装」。安装完成后打开 LightX2V，选择工作区。安装包未签名。如果 Windows 提示风险，请在[发布页](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/latest)核对来源和 SHA-256。环境配置见[使用说明](docs/getting-started.md)。
+**Windows 首次启动**：运行 `LightX2V-Setup.exe`，点击「立即安装」。安装完成后打开 LightX2V，选择工作区。安装包未签名。如果 Windows 提示风险，请到对应下载通道的发布页（[Stable](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/stable) 或 [Latest](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/latest)）核对来源和 SHA-256。环境配置见[使用说明](docs/getting-started.md)。
 
 ### 支持的模型
 

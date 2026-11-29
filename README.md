@@ -19,7 +19,7 @@ Each channel keeps one app package. Updating Stable replaces its previous packag
 
 [Promote Latest to Stable](https://github.com/ModelTC/LightX2V-Windows-App/actions/workflows/promote-stable.yml)
 
-**First launch on Windows:** Run `LightX2V-Setup.exe`, install the app, then open LightX2V and choose a workspace. The package is unsigned. If Windows flags it, verify its origin and SHA-256 on the [release page](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/latest). See [Getting started](docs/getting-started.md) for setup.
+**First launch on Windows:** Run `LightX2V-Setup.exe`, install the app, then open LightX2V and choose a workspace. The package is unsigned. If Windows flags it, verify its origin and SHA-256 on the release page for your download channel ([Stable](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/stable) or [Latest](https://github.com/ModelTC/LightX2V-Windows-App/releases/tag/latest)). See [Getting started](docs/getting-started.md) for setup.
 
 ### Supported models
 

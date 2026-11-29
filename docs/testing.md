@@ -76,7 +76,7 @@ On both AMD and RTX, record app commit, GPU, driver, VRAM/RAM, stage times and l
 
 Only use isolated disposable fixtures for uninstall: each group, unchecked data preservation, external paths, overlapping groups, directory links, changed plan hash, permissions failures, application exit and helper cleanup. Never test deletion with the user's real models or creations.
 
-Run behavioral suites locally; CI retains compilation/package/publishing gates without installing behavioral test dependencies. First Stable is gated on completing this hardware matrix. CUDA acceptance on the RTX 4070 Laptop has been confirmed by the user. Keep future build-specific regression results separate from that recorded acceptance.
+Run behavioral suites locally; CI retains compilation/package/publishing gates without installing behavioral test dependencies. Complete this hardware matrix before promoting a build to Stable. CUDA acceptance on the RTX 4070 Laptop has been confirmed by the user. Keep future build-specific regression results separate from that recorded acceptance.
 
 The `native` SetupUiChecks mode uses `LIGHTX2V_QA_NATIVE_SETTINGS` for existing read-only model/environment paths and requires an isolated workspace inside its fresh report directory. It runs actual app text-to-image and eight-reference editing. The `maintenance` mode must run alongside a complete verified portable payload; its caller checks exact removal, retained files and helper cleanup after the test process exits. Never point these fixtures at user data. `LIGHTX2V_QA_PYTHON` enables the real Python importer checks in core mode.
 

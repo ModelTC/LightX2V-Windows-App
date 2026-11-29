@@ -9,7 +9,7 @@ Tests/                 Python backend regressions and opt-in model/GPU checks
 scripts/               Build/release integrity checks and manual package startup check
 third_party/           Pinned inference source provenance and licenses
 docs/                  Usage, testing, and release notes
-build.ps1              Windows build and ZIP entry point
+build.ps1              Windows build, update ZIP and installer entry point
 prepare_setup.py       Offline validation of pinned setup manifests and source archives
 prepare_runtime.py     Fetch and validate the pinned llama.cpp Vulkan runtime
 prepare_cuda_profile.py Explicit maintainer tool for refreshing CUDA manifests; not used by normal builds
@@ -24,7 +24,7 @@ Use Windows x64, .NET SDK 10.0.403 (`global.json` allows later patches in that f
 .\build.ps1 -Dotnet dotnet -Python python
 ```
 
-The build validates the pinned manifests for both backends, the source ZIP, and the graphics helper download manifest in `Resources/driver-assistants.json`. It then validates and extracts the pinned llama.cpp archive and produces a self-contained win-x64 application and ZIP. Network access is mainly for NuGet and the official llama.cpp release; this process does not download tens of gigabytes of models.
+The build validates the pinned manifests for both backends, the source ZIP, and the graphics helper download manifest in `Resources/driver-assistants.json`. It then validates and extracts the pinned llama.cpp archive and produces the self-contained win-x64 application, the update archive `LightX2V-APP-Windows-x64.zip` and the installer `LightX2V-Setup.exe`. The installer embeds the verified ZIP. Network access is mainly for NuGet and the official llama.cpp release; this process does not download tens of gigabytes of models.
 
 Use `-Destination C:\Builds\LightX2V-Windows` to specify a fresh output directory. The directory must not exist or must be empty to avoid mixing builds. The build copies user documentation, component notices, and the .NET license, and generates a per-file SHA-256 manifest with the source commit.
 

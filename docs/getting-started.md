@@ -8,7 +8,7 @@ This is an unsigned preview build. The release page provides the package SHA-256
 
 ## Complete first-time setup
 
-Choose your language and workspace, then select a Windows Python executable or choose **Search local environments** to find or prepare a compatible PyTorch environment. Select **Save** to verify the environment and open the workspace. Download models from the right sidebar when you need them.
+Choose your language and workspace, then select a Windows Python executable or choose **Search local environments** to find or prepare a compatible PyTorch environment. If environment installation reports that the path is too long, choose a shorter workspace path such as `C:\LightX2V` and retry. Select **Save** to verify the environment and open the workspace. Download models from the right sidebar when you need them.
 
 For later changes, **General settings** uses three compact cards: language, workspace and PyTorch environment. Environment search and preview preparation do not switch your active workspace until you save. Environment search and installation open in a separate dialog. WSL and a system CUDA Toolkit are not required; the portable package includes .NET.
 
@@ -24,7 +24,7 @@ CUDA acceptance on the RTX 4070 Laptop has been confirmed. The detailed v0.3.8 m
 
 ## Data and upgrades
 
-Creations and parameters are saved under the workspace's `outputs` folder; `workspace.json` indexes the history. Preferences are normally stored at `%LOCALAPPDATA%\LightX2V\configuration\preferences.json`. To upgrade from a build with **Application updates**, open General settings and check for updates. After you confirm, the app verifies the new package, closes and installs it, then reopens. To upgrade manually, close the old app, fully extract the new build into its own program folder, and continue using the existing workspace. Complete models and downloaded installation packages can be reused.
+Creations and parameters are saved under the workspace's `outputs` folder; `workspace.json` indexes the history. Preferences are normally stored at `%LOCALAPPDATA%\LightX2V\configuration\preferences.json`. To upgrade from a build with **Application updates**, open General settings and check for updates. After you confirm, the app verifies the new package, closes and installs it, then reopens. To upgrade manually, close the old app, run the new channel installer, and choose a location where the installer can create a new `LightX2V` folder. Open the installed app and continue using your existing workspace. Complete models and downloaded installation packages can be reused.
 
 Stopped downloads can be retried. Model status buttons recheck local completeness; downloads verify file hashes. If enhancement files are missing, use the appropriate model card to download them or turn off prompt enhancement. The send button tooltip explains missing requirements.
 
