@@ -8,7 +8,7 @@
 
 | 通道 | Windows 11 · x64 | 提交 | 日期 (UTC+8) |
 | --- | --- | --- | --- |
-| Latest | [下载 Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`e1b5830`](https://github.com/ModelTC/LightX2V-Windows-App/commit/e1b583077965abeb1be48b20f4ff70026b74689d) | 2026-11-29 16:09 |
+| Latest | [下载 Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`3becb59`](https://github.com/ModelTC/LightX2V-Windows-App/commit/3becb5993f2de905f301e379c7c8f22799b0e79b) | 2026-11-29 16:30 |
 | Stable | [⬇️ 下载 Stable APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/stable/LightX2V-Setup.exe) · **⭐ 推荐** | [`e5eb270`](https://github.com/ModelTC/LightX2V-Windows-App/commit/e5eb2709627533c03a20d404fd3bb48419736194) | 2026-11-29 15:03 |
 
 **使用 Microsoft Edge 下载时**，如果看到“通常不会下载 LightX2V-Setup.exe”，请先确认安装程序来自[本仓库的官方发布页](https://github.com/ModelTC/LightX2V-Windows-App/releases)。在 Edge 的下载列表中，将鼠标移到 `LightX2V-Setup.exe` 上，点击文件右侧的 **…**，选择 **保留**。如果 Edge 再次询问，展开 **显示详细信息**，然后点击 **仍然保留**。
