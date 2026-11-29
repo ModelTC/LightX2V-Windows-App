@@ -112,6 +112,20 @@ public static class AppMaintenance
             var item=new UninstallItem(Normalize(layout.Root),"application",Files:files);
             var owned = Targets(item).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach(var target in owned)ValidatePath(target);
+            var backend = Path.Combine(Path.GetDirectoryName(layout.Manifest)!, "Backend");
+            var cache = Path.Combine(backend, "__pycache__");
+            if (Directory.Exists(cache) && (File.GetAttributes(cache) & FileAttributes.ReparsePoint) == 0)
+            {
+                ValidatePath(cache);
+                foreach (var compiled in Directory.EnumerateFiles(cache, "*.pyc"))
+                {
+                    var match = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(compiled),
+                        @"^([\w]+)\.cpython-[0-9]+(?:\.opt-[0-9]+)?\.pyc$");
+                    if (match.Success && owned.Contains(Path.Combine(backend, match.Groups[1].Value + ".py")) &&
+                        (File.GetAttributes(compiled) & FileAttributes.ReparsePoint) == 0)
+                        files.Add(Path.GetRelativePath(layout.Root, compiled));
+                }
+            }
             plan.Items.Add(item);
             if (Directory.Exists(desktop) && (File.GetAttributes(desktop) & FileAttributes.ReparsePoint) == 0)
             {
