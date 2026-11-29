@@ -8,7 +8,7 @@ A native Windows app for local image generation and editing with [Qwen-Image-2.1
 
 | Channel | Windows 11 · x64 | Commit | Date (UTC+8) |
 | --- | --- | --- | --- |
-| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`87b9bdd`](https://github.com/ModelTC/LightX2V-Windows-App/commit/87b9bdd73747b60d858bf14c3f262fdbc3074e33) | 2026-11-29 10:55 |
+| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`1b666e9`](https://github.com/ModelTC/LightX2V-Windows-App/commit/1b666e965499bdf692d8b6daea027a01afa13a51) | 2026-11-29 10:59 |
 | Stable | Not available yet | — | — |
 
 **Downloading with Microsoft Edge.** If Edge says that `LightX2V-Setup.exe` “isn’t commonly downloaded,” first confirm you downloaded it from [this repository’s releases](https://github.com/ModelTC/LightX2V-Windows-App/releases). In the Edge downloads list, hover over the file, click **…** next to its name, and select **Keep**. If Edge asks again, expand **Show more** and click **Keep anyway**.
