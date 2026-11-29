@@ -22,6 +22,13 @@ public sealed class EnvironmentPickerWindow : Window
         var header=new StackPanel{Margin=new Thickness(24,22,24,16)};header.Children.Add(SetupUi.Text("Select PyTorch environment",22,true));
         var summary=new TextBlock{FontSize=12,Foreground=SetupUi.Muted,Margin=new Thickness(0,7,0,0)};summary.SetBinding(TextBlock.TextProperty,"Summary");header.Children.Add(summary);root.Children.Add(header);
         var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto};Grid.SetRow(scroll,1);root.Children.Add(scroll);var body=new StackPanel{Margin=new Thickness(24,0,24,20)};scroll.Content=body;
+        var status=new StackPanel();var stage=new TextBlock{FontSize=12,FontWeight=FontWeights.SemiBold};stage.SetBinding(TextBlock.TextProperty,"Stage");status.Children.Add(stage);
+        var detail=new TextBlock{FontSize=11,Foreground=SetupUi.Muted,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0)};detail.SetBinding(TextBlock.TextProperty,"Detail");status.Children.Add(detail);
+        progress=new ProgressBar{Height=3,Maximum=100,Foreground=SetupUi.Ink,Background=SetupUi.Line,Margin=new Thickness(0,10,0,0)};progress.SetBinding(System.Windows.Controls.Primitives.RangeBase.ValueProperty,new Binding("Percent"){Mode=BindingMode.OneWay});status.Children.Add(progress);activity=SetupUi.Card(status);body.Children.Add(activity);
+        var error=new TextBlock{Foreground=new SolidColorBrush(Color.FromRgb(164,81,69)),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};error.SetBinding(TextBlock.TextProperty,"Error");error.SetBinding(VisibilityProperty,new Binding("Error"){Converter=(IValueConverter)Application.Current.FindResource("NonEmpty")});body.Children.Add(error);
+        var listTitle=SetupUi.Text("Local environments",13,true);listTitle.Margin=new Thickness(0,10,0,12);body.Children.Add(listTitle);
+        candidates=new ItemsControl{ItemsSource=Model.Candidates,ItemTemplate=(DataTemplate)FindResource("EnvironmentCandidateCard")};System.Windows.Automation.AutomationProperties.SetAutomationId(candidates,"EnvironmentCandidates");body.Children.Add(candidates);
+        emptyText=SetupUi.Text("No compatible environment found",12,false,true);empty=SetupUi.Card(emptyText);empty.Background=SetupUi.Subtle;body.Children.Add(empty);
         driverCard=new DriverSetupCard(this,Model.Driver);body.Children.Add(driverCard);
         var backendRow=new Grid{Margin=new Thickness(0,0,0,12)};backendRow.ColumnDefinitions.Add(new());backendRow.ColumnDefinitions.Add(new(){Width=GridLength.Auto});var backendTitle=SetupUi.Text("Inference backend",13,true);backendTitle.VerticalAlignment=VerticalAlignment.Center;backendRow.Children.Add(backendTitle);backendLabel=new TextBlock{FontSize=13,VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(backendLabel,1);backendRow.Children.Add(backendLabel);body.Children.Add(backendRow);
         var requirements=new StackPanel();requirements.Children.Add(SetupUi.Text("Pinned configuration · Native Windows",12,true));
@@ -36,13 +43,6 @@ public sealed class EnvironmentPickerWindow : Window
         install=SetupUi.Button(this,"Start automatic installation",true,"EnvironmentInstall");install.Click+=async(_,_)=>await Model.InstallAsync();Grid.SetRow(install,3);Grid.SetColumn(install,2);actions.Children.Add(install);
         body.Children.Add(SetupUi.Card(actions));
         {var note=SetupUi.Text(Backends.Unsupported,11,false,true);note.Margin=new Thickness(0,0,0,12);note.SetBinding(VisibilityProperty,new Binding("ManagedSupported"){Converter=(IValueConverter)Application.Current.FindResource("NotBool")});body.Children.Add(note);}
-        var status=new StackPanel();var stage=new TextBlock{FontSize=12,FontWeight=FontWeights.SemiBold};stage.SetBinding(TextBlock.TextProperty,"Stage");status.Children.Add(stage);
-        var detail=new TextBlock{FontSize=11,Foreground=SetupUi.Muted,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0)};detail.SetBinding(TextBlock.TextProperty,"Detail");status.Children.Add(detail);
-        progress=new ProgressBar{Height=3,Maximum=100,Foreground=SetupUi.Ink,Background=SetupUi.Line,Margin=new Thickness(0,10,0,0)};progress.SetBinding(System.Windows.Controls.Primitives.RangeBase.ValueProperty,new Binding("Percent"){Mode=BindingMode.OneWay});status.Children.Add(progress);activity=SetupUi.Card(status);body.Children.Add(activity);
-        var error=new TextBlock{Foreground=new SolidColorBrush(Color.FromRgb(164,81,69)),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};error.SetBinding(TextBlock.TextProperty,"Error");error.SetBinding(VisibilityProperty,new Binding("Error"){Converter=(IValueConverter)Application.Current.FindResource("NonEmpty")});body.Children.Add(error);
-        var listTitle=SetupUi.Text("Local environments",13,true);listTitle.Margin=new Thickness(0,10,0,12);body.Children.Add(listTitle);
-        candidates=new ItemsControl{ItemsSource=Model.Candidates,ItemTemplate=(DataTemplate)FindResource("EnvironmentCandidateCard")};System.Windows.Automation.AutomationProperties.SetAutomationId(candidates,"EnvironmentCandidates");body.Children.Add(candidates);
-        emptyText=SetupUi.Text("No compatible environment found",12,false,true);empty=SetupUi.Card(emptyText);empty.Background=SetupUi.Subtle;body.Children.Add(empty);
         var footerRow=new Grid();footerRow.ColumnDefinitions.Add(new());footerRow.ColumnDefinitions.Add(new(){Width=GridLength.Auto});var footer=SetupUi.Footer(footerRow);Grid.SetRow(footer,2);root.Children.Add(footer);
         search=SetupUi.Button(this,"Search local environment",false,"EnvironmentSearch");search.HorizontalAlignment=HorizontalAlignment.Left;search.Click+=async(_,_)=>await Model.SearchAsync();footerRow.Children.Add(search);
         close=SetupUi.Button(this,"Close",false,"EnvironmentClose");close.MinWidth=64;close.Click+=async(_,_)=>{if(Model.Busy)await Model.CancelAsync();else Close();};Grid.SetColumn(close,1);footerRow.Children.Add(close);
@@ -54,7 +54,7 @@ public sealed class EnvironmentPickerWindow : Window
     void Changed(object? sender,PropertyChangedEventArgs args)=>Refresh();
     void Refresh()
     {
-        if(search==null)return;backendLabel.Text=Model.BackendLabel;search.IsEnabled=!Model.Busy;choose.IsEnabled=!Model.Busy;manual.IsEnabled=!Model.Busy;install.IsEnabled=Model.CanInstall;candidates.IsEnabled=!Model.Busy;
+        if(search==null)return;backendLabel.Text=Model.BackendLabel;search.IsEnabled=!Model.Busy;choose.IsEnabled=!Model.Busy;manual.IsEnabled=!Model.Busy;install.IsEnabled=Model.CanInstall;candidates.IsEnabled=Model.CanSelect;
         activity.Visibility=Model.Busy?Visibility.Visible:Visibility.Collapsed;progress.IsIndeterminate=Model.Percent<=0;
         close.Content=Model.T[Model.Busy?"Stop":"Close"];empty.Visibility=!Model.Busy&&Model.Candidates.Count==0?Visibility.Visible:Visibility.Collapsed;
         emptyText.Text=Model.T[Model.Searched?"No compatible environment found. Choose Python manually or install in the workspace.":"Search your computer for a compatible environment"];

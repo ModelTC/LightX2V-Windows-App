@@ -103,7 +103,7 @@ public static class SetupDiscovery
         var results=new List<EnvironmentCandidate>();
         var queued=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var paths=new Queue<string>();
-        var pending=new List<Task<EnvironmentCandidate>>();
+        var pending=new Dictionary<Task<EnvironmentCandidate>,string>();
         var completion=EnvironmentSearchCompletion.Completed;
         void Enqueue(IEnumerable<string> candidates)
         {
@@ -121,9 +121,11 @@ public static class SetupDiscovery
                     var path=paths.Dequeue();
                     var managed=File.Exists(Path.Combine(Path.GetDirectoryName(path)!,".lightx2v-environment.json"));
                     var timeout=managed||path.Equals(settings.Python,StringComparison.OrdinalIgnoreCase)?180:30;
-                    pending.Add(Probe(path,settings.Workspace,searchToken,settings.Backend,timeout));
+                    pending.Add(Probe(path,settings.Workspace,searchToken,settings.Backend,timeout),path);
                 }
-                var waiting=pending.Cast<Task>().ToList();
+                progress.Report(pending.Count==0 ? new("Finding Python environments") :
+                    new("Checking Python environments",string.Join(Environment.NewLine,pending.Values)));
+                var waiting=pending.Keys.Cast<Task>().ToList();
                 if(discovery!=null)waiting.Add(discovery);
                 var completed=await Task.WhenAny(waiting).WaitAsync(searchToken);
                 if(completed==discovery)

@@ -69,12 +69,25 @@ internal static partial class Program
         fake.Delayed = true;
         var pending = model.SearchAsync();
         Check(model.Busy, "Search exposes an active state immediately");
-        var before = model.Selected;
+        Check(model.Candidates.Count == 0, "A new scan only offers results checked during this scan");
+        EnvironmentCandidate? chosen = null;
+        model.Chosen = candidate => chosen = candidate;
         model.SelectCommand.Execute(valid);
-        Check(model.Selected == before, "Selection is blocked while a check is active");
+        Check(chosen == null && model.Busy, "A previously available result cannot end a fresh search");
+        fake.SearchProgress!.Report(new("Searching local environments", Candidate: invalid));
+        fake.SearchProgress.Report(new("Searching local environments", Candidate: valid));
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Check(model.Candidates.Count == 2 && model.Busy && model.CanSelect, "Verified results reach the picker before discovery finishes");
+        model.SelectCommand.Execute(invalid);
+        Check(chosen == null && model.Busy, "Failed checks cannot interrupt discovery");
+        model.SelectCommand.Execute(valid);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Check(chosen == valid && !model.Busy && model.Error.Length == 0, "Choosing a verified result ends the search and returns it without a cancellation error");
+        model.Chosen = null;
+        pending = model.SearchAsync();
         await model.CancelAsync();
         await pending;
-        Check(!model.Busy && model.Candidates.Count == 2 && model.Error.Length > 0, "Cancellation finishes cleanly and preserves previous search results");
+        Check(!model.Busy && model.Error.Length > 0, "Explicitly stopping a scan still reports cancellation");
         fake.Delayed = false;
         using (var unsupported = new EnvironmentSelectionModel(settings, L10n.Current, false, fake,
             new DriverSetupModel("amd_rocm", () => settings.Workspace, L10n.Current, new FakeDriverPlatform())))
@@ -178,6 +191,7 @@ internal static partial class Program
         public int InstallCalls, SearchCalls, ProbeCalls, InstalledProbeCalls;
         public bool LastMirror, Delayed, DelayInstall, DelayProbe;
         public EnvironmentSearchCompletion SearchCompletion;
+        public IProgress<SetupProgress>? SearchProgress;
         public Exception? SearchFailure;
         public string LastBackend = "", SearchBackend = "";
         public List<string>? Events;
@@ -185,6 +199,7 @@ internal static partial class Program
         public async Task<EnvironmentSearchResult> Search(AppSettings settings, IProgress<SetupProgress> progress, CancellationToken token)
         {
             SearchCalls++;
+            SearchProgress=progress;
             SearchBackend = settings.Backend;
             Events?.Add("search:" + SearchBackend);
             if (Delayed) await Task.Delay(Timeout.Infinite, token);

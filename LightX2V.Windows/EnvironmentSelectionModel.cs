@@ -44,8 +44,11 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
     public string Detail {get=>detail;private set=>Set(ref detail,value);}
     public string Error {get=>error;private set=>Set(ref error,value);}
     public double Percent {get=>percent;private set=>Set(ref percent,value);}
+    bool searching;
+    EnvironmentCandidate? earlyChoice;
+    public bool CanSelect=>!disposed&&!Driver.Busy&&(!busy||searching&&cancel?.IsCancellationRequested==false);
     public bool Searched=>searched;
-    public string Summary=>Busy?T[Installing?"Preparing your environment":"Searching local environments"]:!searched?T["Search your computer for a compatible environment"]:string.Format(T["Found {0} compatible environments"],Candidates.Count(c=>c.Ready&&c.Backend==Backend));
+    public string Summary=>searching?string.Format(T["Checked {0} · {1} available"],Candidates.Count,Candidates.Count(c=>c.Ready&&c.Backend==Backend)):Busy?T[Installing?"Preparing your environment":"Searching local environments"]:!searched?T["Search your computer for a compatible environment"]:string.Format(T["Found {0} compatible environments"],Candidates.Count(c=>c.Ready&&c.Backend==Backend));
     public string Requirements=>"Python "+SetupManifest.Read(Backend).Python.Version+" · "+string.Join(" · ",new[]{"torch","transformers","diffusers","safetensors"}.Select(name=>SetupManifest.Read(Backend).Packages.Single(p=>p.Name==name)).Select(p=>p.Name+" "+p.Version));
     public string ManagedDescription=>"Python "+SetupManifest.Read(Backend).Python.Version+" · "+Backends.Label(Backend);
     public ParameterCommand SelectCommand {get;}
@@ -53,7 +56,19 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
     {
         this.settings=settings.Clone();T=language;this.catalog=catalog??new NativeEnvironmentCatalog();supportOverride=managedSupported;Driver=driver??new DriverSetupModel(Backends.Resolve("auto",HardwareInfo.Refresh()),()=>this.settings.Workspace,language);Driver.PropertyChanged+=DriverChanged;Mirror=T.Language=="zh";
         this.settings.Backend=Driver.Backend;
-        SelectCommand=new(value=>{if(value is EnvironmentCandidate candidate&&candidate.Ready&&candidate.Backend==Backend&&!Busy&&Candidates.Contains(candidate)){Selected=candidate;Chosen?.Invoke(candidate);}});
+        SelectCommand=new(value=>
+        {
+            if(!CanSelect||value is not EnvironmentCandidate candidate||!candidate.Ready||candidate.Backend!=Backend||!Candidates.Contains(candidate))return;
+            if(searching)
+            {
+                earlyChoice=candidate;
+                cancel!.Cancel();
+                Changed(nameof(CanSelect));
+                return;
+            }
+            Selected=candidate;
+            Chosen?.Invoke(candidate);
+        });
         T.PropertyChanged+=LanguageChanged;
     }
     void DriverChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Busy));Changed(nameof(CanInstall));Changed(nameof(ManagedSupported));Changed(nameof(Summary));}
@@ -68,18 +83,24 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
         if(Busy||disposed)return Task.CompletedTask;
         Installing=install;Busy=true;Error="";Detail="";Percent=0;stage=install?"Preparing your environment":"Searching local environments";Changed(nameof(Stage));
         var source=new CancellationTokenSource();cancel=source;
-        var progress=new Progress<SetupProgress>(p=>{if(disposed||cancel!=source||!Busy)return;stage=p.Stage;Changed(nameof(Stage));Detail=DownloadDisplay.Detail(T,p);Percent=p.Percent;});
+        var progress=new Progress<SetupProgress>(p=>{if(disposed||cancel!=source||source.IsCancellationRequested)return;if(searching&&p.Candidate is {} candidate)Upsert(candidate);stage=p.Stage;Changed(nameof(Stage));Detail=DownloadDisplay.Detail(T,p);Percent=p.Percent;});
         return operation=Run(action,source,progress);
     }
     async Task Run(Func<CancellationToken,IProgress<SetupProgress>,Task> action,CancellationTokenSource source,IProgress<SetupProgress> progress)
     {
         try{settings.ValidateWorkspace();await action(source.Token,progress);}
-        catch(OperationCanceledException) when(source.IsCancellationRequested){Error=T["Setup cancelled; progress is saved"];}
+        catch(OperationCanceledException) when(source.IsCancellationRequested){if(earlyChoice==null)Error=T["Setup cancelled; progress is saved"];}
         catch(Exception e){Error=e.Message;}
-        finally{source.Dispose();if(cancel==source)cancel=null;Busy=false;Installing=false;Changed(nameof(Summary));}
+        finally
+        {
+            var choice=earlyChoice;
+            earlyChoice=null;searching=false;cancel=null;source.Dispose();Busy=false;Installing=false;Changed(nameof(Summary));
+            if(choice!=null&&!disposed){Selected=choice;Chosen?.Invoke(choice);}
+        }
     }
     public Task SearchAsync()=>Start(false,async(token,progress)=>
     {
+        searching=true;Candidates.Clear();Changed(nameof(Summary));
         var found=await catalog.Search(settings,progress,token);token.ThrowIfCancellationRequested();Candidates.Clear();foreach(var item in found.Candidates.OrderByDescending(e=>e.Ready))Upsert(item);searched=true;Changed(nameof(Searched));Changed(nameof(Summary));
     });
     public Task CheckPythonAsync(string path)=>Start(false,async(token,_)=>{var candidate=await catalog.Probe(path,settings.Workspace,token,Backend);token.ThrowIfCancellationRequested();Upsert(candidate);});
