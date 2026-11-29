@@ -14,12 +14,36 @@ public partial class MainWindow
         Composer.AllowDrop=true;
         Composer.PreviewDragOver+=(_,e)=>{e.Effects=ViewModel.CanAddImages&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;};
         Composer.PreviewDrop+=async(_,e)=>{e.Handled=true;if(e.Data.GetData(DataFormats.FileDrop) is string[] paths)await ViewModel.AddImagePathsAsync(paths);};
-        DataObject.AddPastingHandler(PromptEditor,async(_,e)=>
+        CommandManager.AddPreviewCanExecuteHandler(Composer,(_,e)=>
         {
-            if(e.DataObject.GetDataPresent(DataFormats.FileDrop)&&e.DataObject.GetData(DataFormats.FileDrop) is string[] paths)
-            {e.CancelCommand();await ViewModel.AddImagePathsAsync(paths);}
-            else if(e.DataObject.GetDataPresent(DataFormats.Bitmap)&&e.DataObject.GetData(DataFormats.Bitmap) is BitmapSource bitmap)
-            {e.CancelCommand();await PasteBitmapAsync(bitmap);}
+            if(e.Command!=ApplicationCommands.Paste||!PromptEditor.IsKeyboardFocusWithin)return;
+            try
+            {
+                if(!ContainsImage(Clipboard.GetDataObject()))return;
+                e.CanExecute=ViewModel.CanAddImages;e.Handled=true;
+            }
+            catch(System.Runtime.InteropServices.ExternalException) { /* Clipboard temporarily unavailable. */ }
+        });
+        CommandManager.AddPreviewExecutedHandler(Composer,async(_,e)=>
+        {
+            if(e.Command!=ApplicationCommands.Paste||!PromptEditor.IsKeyboardFocusWithin)return;
+            try
+            {
+                var data=Clipboard.GetDataObject();
+                if(data==null||!ContainsImage(data))return;
+                e.Handled=true;
+                if(!ViewModel.CanAddImages)return;
+                if(data.GetData(DataFormats.FileDrop) is string[] paths)await ViewModel.AddImagePathsAsync(paths);
+                else if(data.GetData("PNG") is MemoryStream png)
+                {
+                    if(png.Length>InputImagePolicy.MaximumFileBytes)throw new InvalidDataException(ViewModel.T["image_too_large"]);
+                    png.Position=0;
+                    var decoder=new PngBitmapDecoder(png,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnDemand);
+                    await PasteBitmapAsync(decoder.Frames[0]);
+                }
+                else if(data.GetData(DataFormats.Bitmap) is BitmapSource image)await PasteBitmapAsync(image);
+            }
+            catch(Exception error){ViewModel.ReportImportError(error.Message);}
         });
         TextCompositionManager.AddPreviewTextInputStartHandler(PromptEditor,(_,_)=>composing=true);
         TextCompositionManager.AddPreviewTextInputHandler(PromptEditor,(_,_)=>composing=false);
@@ -33,6 +57,7 @@ public partial class MainWindow
             e.Handled=true;if(!e.IsRepeat&&ViewModel.SubmitCommand.CanExecute(null))ViewModel.SubmitCommand.Execute(null);
         };
     }
+    static bool ContainsImage(IDataObject? data)=>data!=null&&(data.GetDataPresent(DataFormats.FileDrop)||data.GetDataPresent("PNG")||data.GetDataPresent(DataFormats.Bitmap));
     async Task PasteBitmapAsync(BitmapSource image)
     {
         if(!ViewModel.CanAddImages)return;
