@@ -62,7 +62,7 @@ internal static partial class Program
             }
         }
         catch(Exception error) when(error is UnauthorizedAccessException||error is IOException&&((error.HResult&0xffff)==1314))
-        {linkSupport=false;File.WriteAllText(Path.Combine(root,"file-link-fixture-skipped.txt"),"File symbolic links are unavailable at the current user privilege. No Windows policy was changed.");}
+        {linkSupport=false;File.WriteAllText(Path.Combine(reportRoot,"file-link-fixture-skipped.txt"),"File symbolic links are unavailable at the current user privilege. No Windows policy was changed.");}
         if(linkSupport)
         {
             Check(ModelValidation.Ready(snapshot,"turbo"),"A complete HF-style snapshot with file links passes the same model completeness policy");

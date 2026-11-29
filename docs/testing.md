@@ -33,7 +33,7 @@ dotnet publish SetupUiChecks/SetupUiChecks.csproj -c Release -r win-x64 --self-c
 .\artifacts\core-checks\SetupUiChecks.exe C:\LightX2V-QA\core-run core
 ```
 
-Omitting the mode also runs `core`. The optional `startup` mode runs only startup and readiness checks. Reports include assertions, failure details, binding diagnostics, and rendered views.
+Omitting the mode also runs `core`. The optional `startup` mode runs only startup and readiness checks. Reports include assertions, failure details, binding diagnostics, and rendered views. Core, startup, and desktop checks store their simulated workspaces under the report’s `.lightx2v-downloads` directory, which model discovery skips during fixed-disk scans.
 
 ## Packaged application startup
 

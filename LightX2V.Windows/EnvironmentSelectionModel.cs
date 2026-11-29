@@ -42,7 +42,7 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
     public bool MirrorSource {get=>Mirror;set{if(value)Mirror=true;}}
     public string Stage=>T[stage];
     public string Detail {get=>detail;private set=>Set(ref detail,value);}
-    public string Error {get=>error;private set=>Set(ref error,value);}
+    public string Error {get=>T[error];private set=>Set(ref error,value);}
     public double Percent {get=>percent;private set=>Set(ref percent,value);}
     bool searching;
     EnvironmentCandidate? earlyChoice;
@@ -72,7 +72,7 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
         T.PropertyChanged+=LanguageChanged;
     }
     void DriverChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Busy));Changed(nameof(CanInstall));Changed(nameof(ManagedSupported));Changed(nameof(Summary));}
-    void LanguageChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Summary));Changed(nameof(Stage));}
+    void LanguageChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Error));Changed(nameof(Summary));Changed(nameof(Stage));}
     void Upsert(EnvironmentCandidate value)
     {
         var old=Candidates.FirstOrDefault(x=>x.Path.Equals(value.Path,StringComparison.OrdinalIgnoreCase));if(old!=null)Candidates.Remove(old);

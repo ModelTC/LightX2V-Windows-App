@@ -12,6 +12,7 @@ using LightX2V.Windows;
 internal static partial class Program
 {
     static bool startupOnly,nativeOnly,maintenanceOnly,desktopOnly;
+    static string reportRoot = "";
     static string root = "";static double actualDesktopScale;
     static readonly List<string> passed = [];
     static void Check(bool condition, string message)
@@ -67,7 +68,7 @@ internal static partial class Program
         bitmap.Render(drawing);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(Path.Combine(root, name + ".png"));
+        using var file = File.Create(Path.Combine(reportRoot, name + ".png"));
         png.Save(file);
     }
 
@@ -86,7 +87,9 @@ internal static partial class Program
             return 2;
         }
         startupOnly = mode == "startup";nativeOnly=mode=="native";maintenanceOnly=mode=="maintenance";desktopOnly=mode=="desktop";
-        root = Path.GetFullPath(args[0]);
+        reportRoot = Path.GetFullPath(args[0]);
+        // Keep synthetic models outside the app's fixed-disk discovery, even after an interrupted test.
+        root = nativeOnly || maintenanceOnly ? reportRoot : Path.Combine(reportRoot, ".lightx2v-downloads");
         Directory.CreateDirectory(root);
         RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -96,13 +99,19 @@ internal static partial class Program
         });
         var result = 1;
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        PresentationTraceSources.DataBindingSource.Listeners.Add(new TextWriterTraceListener(Path.Combine(root, "bindings.log")));
+        PresentationTraceSources.DataBindingSource.Listeners.Add(new TextWriterTraceListener(Path.Combine(reportRoot, "bindings.log")));
         app.Dispatcher.BeginInvoke(async () =>
         {
             try
             {
                 await Run();
-                File.WriteAllText(Path.Combine(root, "checks.json"), JsonSerializer.Serialize(new
+                if (!nativeOnly && !maintenanceOnly)
+                {
+                    var discovery = new ModelDiscovery([], [reportRoot]);
+                    var candidates = discovery.Search(AppSettings.Fresh(root), null, CancellationToken.None).Candidates;
+                    Check(candidates.Count == 0, "Fixed-disk discovery sees no synthetic model candidates in the report");
+                }
+                File.WriteAllText(Path.Combine(reportRoot, "checks.json"), JsonSerializer.Serialize(new
                 {
                     passed,
                     completedAt = DateTimeOffset.Now,
@@ -114,7 +123,7 @@ internal static partial class Program
             }
             catch (Exception error)
             {
-                File.WriteAllText(Path.Combine(root, "failure.txt"), error.ToString());
+                File.WriteAllText(Path.Combine(reportRoot, "failure.txt"), error.ToString());
             }
             finally
             {

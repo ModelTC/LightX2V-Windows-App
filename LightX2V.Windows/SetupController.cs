@@ -48,13 +48,13 @@ public sealed class SetupController : Observable,IDisposable
     public string Stage {get=>T[stage];private set{stage=value;Changed();}}
     public string Detail {get=>detail;private set=>Set(ref detail,value);}
     public string Logs {get=>logs;private set=>Set(ref logs,value);}
-    public string Error {get=>error;private set=>Set(ref error,value);}
+    public string Error {get=>T[error];private set=>Set(ref error,value);}
     public double Percent {get=>percent;private set=>Set(ref percent,value);}
     public ObservableCollection<EnvironmentCandidate> Environments {get;}=[];
     public EnvironmentCandidate? Selected {get=>selected;set{Set(ref selected,value);if(value?.Ready==true){UseExisting=true;Driver?.ConfirmComputeReady();}}}
     public SetupController(MainViewModel owner,IEnvironmentCatalog? catalog=null,DriverSetupModel? driver=null,IDriverPlatform? driverPlatform=null,TimeSpan? searchTimeout=null,IModelDiscovery? modelDiscovery=null){this.modelDiscovery=modelDiscovery??new ModelDiscovery();this.catalog=catalog??new NativeEnvironmentCatalog();this.owner=owner;this.searchTimeout=searchTimeout??SetupDiscovery.EnvironmentSearchTimeout+TimeSpan.FromSeconds(2);workspace=owner.Settings.Workspace;backend=Backends.Resolve(owner.Settings.Backend,HardwareInfo.Read());Driver=driver??new(backend,()=>Workspace,T,driverPlatform,()=>owner.WorkspaceConfirmed);Driver.PropertyChanged+=DriverChanged;backend=Driver.Backend;if(Driver.Pending)page=1;Mirror=owner.T.Language=="zh";owner.T.PropertyChanged+=LanguageChanged;}
     void DriverChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(HardwareLabel));Changed(nameof(ManagedSupported));Changed(nameof(BackendRecommendation));owner.SetupStateChanged();}
-    void LanguageChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(PageTitle));Changed(nameof(Stage));Changed(nameof(ResourceLabel));Changed(nameof(EnvironmentSummary));Changed(nameof(BackendRecommendation));}
+    void LanguageChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Error));Changed(nameof(PageTitle));Changed(nameof(Stage));Changed(nameof(ResourceLabel));Changed(nameof(EnvironmentSummary));Changed(nameof(BackendRecommendation));}
     public void Restart(){StopModelSearch();ResetEnvironmentSearch();Backend=Backends.Resolve(owner.Settings.Backend,Hardware);Workspace=owner.Settings.Workspace;Page=0;Stage="";Detail="";Error="";Percent=0;EnvironmentReady=owner.Ready;ComputerScanned=false;}
     void Progress(SetupProgress value){if(value.Stage.Length>0)Stage=value.Stage;Detail=DownloadDisplay.Detail(T,value);Percent=value.Percent;if(value.Log!=null){Logs+=value.Log+System.Environment.NewLine;if(Logs.Length>40000)Logs=Logs[^30000..];}}
     async Task Execute(Func<CancellationToken,IProgress<SetupProgress>,Task> action)
@@ -67,6 +67,7 @@ public sealed class SetupController : Observable,IDisposable
     }
     string FriendlySetupError(string message)
     {
+        if(message==SetupPaths.WorkspaceTooLong)return message;
         if(message.Contains("BF16 profile requires",StringComparison.OrdinalIgnoreCase))return T["This graphics card does not support the current image-generation mode. Use a compatible GPU; reinstalling the driver alone will not change this."];
         if(message.Contains("free space",StringComparison.OrdinalIgnoreCase)||message.Contains("disk space",StringComparison.OrdinalIgnoreCase))return T["There is not enough disk space. Free up space or choose another save location, then try again."];
         if(message.Contains("CUDA 12.8",StringComparison.OrdinalIgnoreCase))return T["The graphics software needs an update. Finish the graphics software step above, then check again."];

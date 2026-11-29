@@ -44,7 +44,7 @@ internal static partial class Program
         Files.Write(Path.Combine(app,"build-manifest.json"),new{layoutVersion=2,entryPoint="LightX2V.exe",appExecutable="app/LightX2V.Windows.exe",sha256=new Dictionary<string,string>{{"LightX2V.exe","fixture"},{"app/LightX2V.Windows.exe","fixture"}}});
         var plan=AppMaintenance.Select(AppMaintenance.Discover(AppSettings.Fresh(Path.Combine(root,"layout-v2-workspace")),Path.Combine(root,"layout-v2-prefs"),app),new HashSet<string>{"application"});
         Check(plan.Application==package&&plan.EntryPoint=="LightX2V.exe"&&plan.RemoveApplication,"Layout v2 maintenance owns the full package root and its public launcher");plan.ParentPid=int.MaxValue;
-        var file=Path.Combine(root,"layout-v2-plan.json");Files.Write(file,plan);await AppMaintenance.ExecuteAsync(file,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))));
+        var file=Path.Combine(reportRoot,"layout-v2-plan.json");Files.Write(file,plan);await AppMaintenance.ExecuteAsync(file,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))));
         Check(!File.Exists(Path.Combine(package,"LightX2V.exe"))&&!Directory.Exists(app)&&File.ReadAllText(Path.Combine(package,"user-note.txt"))=="Keep this","Layout v2 uninstall removes manifest-listed launcher and payload while preserving extra root files");
     }
 }

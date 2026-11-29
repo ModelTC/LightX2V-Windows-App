@@ -196,7 +196,7 @@ internal static partial class Program
         try
         {
             if(!DesktopNative.BitBlt(memory,0,0,width,height,screen,rect.Left,rect.Top,0x40CC0020))throw new InvalidOperationException("Desktop capture failed");
-            var source=Imaging.CreateBitmapSourceFromHBitmap(bitmap,IntPtr.Zero,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(source));using var file=File.Create(Path.Combine(root,name+".png"));png.Save(file);
+            var source=Imaging.CreateBitmapSourceFromHBitmap(bitmap,IntPtr.Zero,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(source));using var file=File.Create(Path.Combine(reportRoot,name+".png"));png.Save(file);
         }
         finally{DesktopNative.SelectObject(memory,old);DesktopNative.DeleteObject(bitmap);DesktopNative.DeleteDC(memory);DesktopNative.ReleaseDC(IntPtr.Zero,screen);}
     }

@@ -25,6 +25,7 @@ internal static partial class Program
 
     static async Task EnvironmentSelectionChecks()
     {
+        await WorkspacePathGuidanceChecks();
         var hybrid = HardwareInfo.FromAdapters([new("AMD Radeon 8060S", "AMD driver"), new("NVIDIA GeForce RTX 4090", "NVIDIA driver")]);
         Check(hybrid.Backend == "cuda" && hybrid.Supports("cuda") && hybrid.Supports("amd_rocm"), "Hybrid graphics retain both adapters and prefer the discrete NVIDIA runtime");
         Check(SetupInstaller.EnvironmentDirectory(root, "cuda") != SetupInstaller.EnvironmentDirectory(root, "amd_rocm"), "CUDA and ROCm installations use separate managed directories");
@@ -183,6 +184,48 @@ internal static partial class Program
         general.Close();
     }
 
+    static async Task WorkspacePathGuidanceChecks()
+    {
+        var prefix = Path.GetPathRoot(root)!;
+        var boundary = Path.Combine(prefix, new string('x', 80 - prefix.Length));
+        Check(SetupPaths.Ensure(boundary).Length == 80, "A managed environment path at the 80-character limit is accepted");
+        IOException failure;
+        try
+        {
+            SetupPaths.Ensure(boundary + "x");
+            throw new Exception("An 81-character managed path was accepted");
+        }
+        catch (IOException error) { failure = error; }
+
+        foreach (var backend in new[] { "amd_rocm", "cuda" })
+        {
+            var fixture = StartupFixture("long-path-" + backend, backend);
+            fixture.Catalog.InstallFailure = failure;
+            using var vm = new MainViewModel(fixture.Preferences, environmentCatalog: fixture.Catalog, driverPlatform: fixture.Platform);
+            using var picker = new EnvironmentSelectionModel(fixture.Settings, vm.T, true, fixture.Catalog,
+                new DriverSetupModel(backend, () => fixture.Settings.Workspace, vm.T, fixture.Platform));
+            await vm.Setup.BeginWorkspaceAsync();
+            await WaitForSearch(vm.Setup);
+            await vm.Setup.PrepareEnvironmentAsync(true);
+            await picker.InstallAsync();
+            var wizard = new FirstRunWindow(vm);
+            var window = new EnvironmentPickerWindow(fixture.Settings, vm.T, picker);
+            foreach (var language in new[] { "en", "zh" })
+            {
+                vm.SetLanguage(language);
+                var expected = vm.T[SetupPaths.WorkspaceTooLong];
+                await Render(wizard, 760, 660, $"long-path-wizard-{backend}-{language}");
+                await Render(window, 680, 540, $"long-path-picker-{backend}-{language}");
+                Check(expected.Contains(language == "zh" ? "路径" : "path") && expected.Contains(@"C:\LightX2V") &&
+                    new Window[] { wizard, window }.All(w => Children<TextBlock>((DependencyObject)w.Content)
+                        .Any(t => t.Text == expected && t.Visibility == Visibility.Visible)),
+                    $"The {backend} wizard and environment picker display actionable {language} guidance after the path guard fires");
+            }
+            wizard.Close();
+            window.Close();
+        }
+    }
+
     sealed class FakeCatalog : IEnvironmentCatalog
     {
         public List<EnvironmentCandidate> Found = [];
@@ -192,7 +235,7 @@ internal static partial class Program
         public bool LastMirror, Delayed, DelayInstall, DelayProbe;
         public EnvironmentSearchCompletion SearchCompletion;
         public IProgress<SetupProgress>? SearchProgress;
-        public Exception? SearchFailure;
+        public Exception? SearchFailure, InstallFailure;
         public string LastBackend = "", SearchBackend = "";
         public List<string>? Events;
 
@@ -228,6 +271,7 @@ internal static partial class Program
             LastBackend = backend;
             progress.Report(new("Preparing your environment", "Python / AMD PyTorch", 45));
             if (DelayInstall) await Task.Delay(Timeout.Infinite, token);
+            if (InstallFailure != null) throw InstallFailure;
             return InstallResult;
         }
     }

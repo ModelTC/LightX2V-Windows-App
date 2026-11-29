@@ -57,6 +57,6 @@ internal static partial class Program
         var noVersion=versionOnly with{Driver="",DriverInstalled=true};Check(DriverAssessment.Assess("cuda",HardwareInfo.FromAdapters([noVersion])).Ready,"A started device remains recognized when Windows prevents reading its version string");
         noVersion=noVersion with{DriverInstalled=null};Check(DriverAssessment.Assess("cuda",HardwareInfo.FromAdapters([noVersion])).Condition==DriverCondition.CheckFailed,"An unreadable driver version alone does not prove a missing driver");
         Check(DriverAssessment.Assess("cuda",HardwareInfo.FromAdapters([versionOnly with{ProblemCode=22}])).Condition==DriverCondition.Disabled,"An explicitly disabled device retains its Windows state instead of being marked ready");
-        Files.Write(Path.Combine(root,"rtx4070-detection-fixture.json"),new{evidence="User-reported identity and driver data; fallback and CUDA API calls use injected fixtures, not physical RTX hardware",name=userName,version="621.01",windowsVersion="32.0.16.2101",cudaDriverApi=13050});
+        Files.Write(Path.Combine(reportRoot,"rtx4070-detection-fixture.json"),new{evidence="User-reported identity and driver data; fallback and CUDA API calls use injected fixtures, not physical RTX hardware",name=userName,version="621.01",windowsVersion="32.0.16.2101",cudaDriverApi=13050});
     }
 }

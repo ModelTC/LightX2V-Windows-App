@@ -7,6 +7,7 @@ namespace LightX2V.Windows;
 // filenames; this avoids MAX_PATH without changing policy or creating links.
 internal static class SetupPaths
 {
+    public const string WorkspaceTooLong = @"The workspace path is too long to install the environment. Choose a shorter path, such as C:\LightX2V, then try again.";
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]static extern uint GetShortPathName(string path,StringBuilder output,uint length);
     public static string Short(string path)
     {
@@ -16,7 +17,7 @@ internal static class SetupPaths
     public static string Ensure(string directory)
     {
         var path=Short(directory);
-        if(path.Length>80)throw new IOException("Choose a shorter workspace path (for example C:\\LightX2V) so Windows can load the AMD libraries.");
+        if(path.Length>80)throw new IOException(WorkspaceTooLong);
         return path;
     }
 }
