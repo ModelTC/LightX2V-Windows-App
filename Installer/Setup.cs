@@ -14,8 +14,30 @@ using Forms = System.Windows.Forms;
 internal static class Setup
 {
     static readonly Assembly Binary = Assembly.GetExecutingAssembly();
-    static readonly bool Chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
-    static string Label(string chinese, string english) { return Chinese ? chinese : english; }
+    static readonly string Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    static readonly System.Collections.Generic.Dictionary<string, string> Labels = ReadLabels();
+
+    static System.Collections.Generic.Dictionary<string, string> ReadLabels()
+    {
+        var labels = new System.Collections.Generic.Dictionary<string, string>();
+        using (var stream = Binary.GetManifestResourceStream("Languages.xml"))
+        {
+            var document = new System.Xml.XmlDocument();
+            document.Load(stream);
+            foreach (System.Xml.XmlElement language in document.DocumentElement.ChildNodes)
+                if (language.GetAttribute("code") == Language)
+                    foreach (System.Xml.XmlElement label in language.ChildNodes)
+                        labels.Add(label.GetAttribute("key"), label.InnerText);
+        }
+        return labels;
+    }
+
+    static string Label(string chinese, string english)
+    {
+        string translated;
+        if (Language == "zh") return chinese;
+        return Labels.TryGetValue(english, out translated) ? translated : english;
+    }
 
     [STAThread]
     static void Main()

@@ -117,17 +117,17 @@ public sealed class Generation : Observable
     public int BackendPid { get; set; }
     [JsonIgnore] public string? PreviewPath => Completed ? Request.Output : null;
     [JsonIgnore] public string Title => Request.Prompt.Replace('\n', ' ').Trim();
-    [JsonIgnore] public string Subtitle => CreatedAt.ToString(L10n.Current.Language=="zh"?"yyyy年M月d日":"MMM d, yyyy",System.Globalization.CultureInfo.InvariantCulture) + " · " + L10n.Current[Status];
+    [JsonIgnore] public string Subtitle => CreatedAt.ToString(L10n.Current.Language switch { "zh" => "yyyy年M月d日", "en" => "MMM d, yyyy", _ => "d" }, L10n.Current.Culture) + " · " + L10n.Current[Status];
     [JsonIgnore] public string PhaseText => !Running ? ResultStatus : L10n.Current[Phase] + (Step > 0 ? $" · {Step}/{StepTotal}" : "");
     [JsonIgnore] public string Elapsed => TimeSpan.FromSeconds(Status == "running" ? (DateTimeOffset.Now - CreatedAt).TotalSeconds : Seconds).ToString(@"mm\:ss");
     [JsonIgnore] public bool Completed => Status == "completed"; [JsonIgnore] public bool Running => Status == "running"; [JsonIgnore] public bool Failed => !Completed && !Running;
     [JsonIgnore] public string ResultStatus => L10n.Current[Completed?"Generated":Status];
-    [JsonIgnore] public string Duration => L10n.Current.Language=="zh"?$"{(int)Seconds/60} 分 {(int)Seconds%60} 秒":$"{(int)Seconds/60}m {(int)Seconds%60}s";
+    [JsonIgnore] public string Duration => string.Format(L10n.Current.Culture, L10n.Current["{0}m {1}s"], (int)Seconds/60, (int)Seconds%60);
     [JsonIgnore] public string ModelTitle=>Request.Int8?"Qwen-Image-2.1-Turbo-INT8":"Qwen-Image-2.1-Turbo";
     [JsonIgnore] public string CreatedTime => CreatedAt.ToString("HH:mm");
     [JsonIgnore] public int RunOrdinal {get;set;}
-    [JsonIgnore] public string LogRunLabel=>(L10n.Current.Language=="zh"?$"第 {RunOrdinal} 次":"Run "+RunOrdinal)+" · "+CreatedAt.ToString("HH:mm:ss")+" · "+ResultStatus;
-    [JsonIgnore] public string Meta => L10n.Current[Status] + " · " + Elapsed + $" · {Request.Width} × {Request.Height} · seed {Request.Seed}";
+    [JsonIgnore] public string LogRunLabel=>string.Format(L10n.Current.Culture, L10n.Current["Run {0}"], RunOrdinal)+" · "+CreatedAt.ToString("HH:mm:ss")+" · "+ResultStatus;
+    [JsonIgnore] public string Meta => L10n.Current[Status] + " · " + Elapsed + $" · {Request.Width} × {Request.Height} · {L10n.Current["Seed"]} {Request.Seed}";
     public void Refresh() { foreach (var n in new[] { nameof(Title), nameof(Subtitle), nameof(PhaseText), nameof(Elapsed), nameof(Completed), nameof(Running), nameof(Failed), nameof(Meta), nameof(Error), nameof(PreviewPath),nameof(LogRunLabel),nameof(ResultStatus),nameof(Duration),nameof(EnhancementStatus),nameof(EnhancementThinking),nameof(EnhancedPrompt),nameof(EnhancementRatio),nameof(EnhancementCompleted),nameof(EnhancementLabel),nameof(EnhancementDuration),nameof(HasEnhancement),nameof(ShowImageStage),nameof(EnhancementFailed) }) Changed(n); }
 }
 public sealed class PromptEnhancementSettings

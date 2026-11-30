@@ -45,6 +45,22 @@ internal static partial class Program
             Check(!save.IsEnabled&&!controls["SearchEnvironment"].Single().IsEnabled&&controls.Contains("SettingsLanguage")&&controls.Contains("SearchEnvironment")&&!controls.Contains("SetupDownloadModels"),"Welcome shows language, workspace and environment, and requires a Python path before Save");
             ((TextBox)controls["WorkspacePath"].Single()).Text=fixture.Settings.Workspace;
             ((TextBox)controls["PythonPath"].Single()).Text=fixture.Catalog.InstallResult;
+            var picker = (ComboBox)controls["SettingsLanguage"].Single();
+            string[] languages = ["en", "fr", "de", "es", "pt", "ja", "ko", "ru", "zh"];
+            Check(picker.Items.Count == languages.Length, "The first-run language picker offers all nine interface languages");
+            vm.Prompt = "Keep this draft across languages";
+            foreach (var code in languages)
+            {
+                picker.SelectedValue = code;
+                await Dispatcher.Yield(DispatcherPriority.DataBind);
+                Check((string)save.Content == vm.T["Save"] && (code == "en" || (string)save.Content != "Save"),
+                    $"The visible Save button follows the selected {code} language");
+                Check(vm.T.Language == code && StateStore.ReadPreferences(Path.Combine(fixture.Preferences, "preferences.json")).Language == code,
+                    $"Choosing {code} immediately changes and persists the interface language");
+            }
+            Check(vm.Prompt == "Keep this draft across languages" && ((TextBox)controls["WorkspacePath"].Single()).Text == fixture.Settings.Workspace &&
+                  ((TextBox)controls["PythonPath"].Single()).Text == fixture.Catalog.InstallResult,
+                  "Changing the language preserves the prompt and unsaved setup fields");
             Check(save.IsEnabled,"Save becomes available after choosing the workspace and Python");
             ClickOffscreen(save);
             await startup.WaitAsync(TimeSpan.FromSeconds(60));

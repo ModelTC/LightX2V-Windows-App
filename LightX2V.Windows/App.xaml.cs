@@ -37,7 +37,21 @@ public partial class App : Application
             return;
         }
         instance = new Mutex(true, "Local\\LightX2V.Windows.App", out var first);
-        if (!first) { MessageBox.Show("LightX2V APP is already running.", "LightX2V APP"); Shutdown(); return; }
+        if (!first)
+        {
+            try
+            {
+                var path = Path.Combine(AppSettings.PreferencesRoot(), "preferences.json");
+                if (File.Exists(path)) L10n.Current.Use(StateStore.ReadPreferences(path).Language);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
+            {
+                System.Diagnostics.Trace.WriteLine(error);
+            }
+            MessageBox.Show(L10n.Current["LightX2V APP is already running."], "LightX2V APP");
+            Shutdown();
+            return;
+        }
         DispatcherUnhandledException += (_, args) =>
         {
             System.Diagnostics.Trace.WriteLine(args.Exception);

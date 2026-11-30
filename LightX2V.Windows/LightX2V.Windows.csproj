@@ -6,4 +6,7 @@
   </PropertyGroup>
   <ItemGroup><Content Include="Backend\**\*.py;Resources\*.json;Resources\Setup\**\*;Runtime\**\*" Exclude="**\__pycache__\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><Resource Include="..\docs\assets\AppIcon.png" Link="Resources\AppIcon.png" /></ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization/*.json" LogicalName="LightX2V.Localization.%(Filename).json" WithCulture="false" />
+  </ItemGroup>
 </Project>

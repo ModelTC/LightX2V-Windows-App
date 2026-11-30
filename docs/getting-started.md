@@ -1,5 +1,7 @@
 # Getting started <img src="assets/AppIcon.png" alt="" width="36" height="36" align="absmiddle">
 
+Choose your interface language during first-time setup or in General settings. English, Simplified Chinese, French, German, Japanese, Korean, Portuguese, Russian and Spanish are available. The choice is saved independently of the workspace.
+
 ## Prepare the app
 
 Download and run `LightX2V-Setup.exe`. Choose **Install now**, then **Open LightX2V**. The first-run assistant lets you choose the workspace for your models, environment and outputs.

@@ -28,6 +28,24 @@ internal static class SetupUi
     public const string Search="M16,9 A7,7 0 1 1 2,9 A7,7 0 1 1 16,9 M14,14 L21,21";
     public static Image Logo()=>new(){Width=36,Height=36,Source=(ImageSource)Application.Current.FindResource("AppIcon")};
     public static Border Footer(UIElement child)=>new(){Background=Brushes.White,BorderBrush=Line,BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(24,14,24,16),Child=child};
+    public static ComboBox LanguagePicker(MainViewModel owner)
+    {
+        var picker = new ComboBox
+        {
+            Style = (Style)Application.Current.FindResource("LanguagePicker"),
+            Width = 180,
+            ItemsSource = L10n.Options,
+            DisplayMemberPath = "Name",
+            SelectedValuePath = "Code",
+            SelectedValue = owner.T.Language
+        };
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (picker.SelectedValue is string code && code != owner.T.Language)
+                owner.SetLanguage(code);
+        };
+        return picker;
+    }
     public static ComboBox BackendPicker(string path)
     {
         var picker=new ComboBox{MinWidth=190,Height=32,Style=(Style)Application.Current.FindResource("LanguagePicker"),ItemsSource=new[]{"AMD ROCm","NVIDIA CUDA"}};

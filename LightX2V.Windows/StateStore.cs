@@ -41,7 +41,7 @@ public static class StateStore
         settings.I2IDirectory ??= "";
         if (settings.Backend is not ("auto" or "cuda" or "amd_rocm")) settings.Backend = "auto";
         if (settings.DownloadSource is not ("auto" or "huggingFace" or "modelScope")) settings.DownloadSource = "auto";
-        if (value.Language is not ("zh" or "en")) value.Language = "zh";
+        value.Language = L10n.Normalize(value.Language);
     }
 
     public static Preferences ReadPreferences(string path) => Read<Preferences>(path, ValidatePreferences);

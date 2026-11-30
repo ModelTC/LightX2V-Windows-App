@@ -1,0 +1,65 @@
+<languages>
+  <language code="de">
+    <text key="Choose install location">Installationsort wählen</text>
+    <text key="Install now">Jetzt installieren</text>
+    <text key="Choose the parent folder for LightX2V">Übergeordneten Ordner für LightX2V auswählen</text>
+    <text key="Installing…">Installation läuft…</text>
+    <text key="Open LightX2V">LightX2V öffnen</text>
+    <text key="Installation complete">Installation abgeschlossen</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">LightX2V ist hier bereits installiert. Wählen Sie einen anderen Ordner oder öffnen Sie die installierte App, um sie zu aktualisieren.</text>
+  </language>
+  <language code="es">
+    <text key="Choose install location">Elegir ubicación de instalación</text>
+    <text key="Install now">Instalar ahora</text>
+    <text key="Choose the parent folder for LightX2V">Elige la carpeta donde se creará la carpeta LightX2V</text>
+    <text key="Installing…">Instalando…</text>
+    <text key="Open LightX2V">Abrir LightX2V</text>
+    <text key="Installation complete">Instalación completada</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">LightX2V ya está instalado aquí. Elige otra ubicación o abre la aplicación instalada para actualizarla.</text>
+  </language>
+  <language code="fr">
+    <text key="Choose install location">Choisir le dossier d’installation</text>
+    <text key="Install now">Installer maintenant</text>
+    <text key="Choose the parent folder for LightX2V">Choisissez le dossier dans lequel créer le dossier LightX2V</text>
+    <text key="Installing…">Installation en cours…</text>
+    <text key="Open LightX2V">Ouvrir LightX2V</text>
+    <text key="Installation complete">Installation terminée</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">LightX2V est déjà installé ici. Choisissez un autre emplacement ou ouvrez l’application installée pour la mettre à jour.</text>
+  </language>
+  <language code="ja">
+    <text key="Choose install location">インストール先を選択</text>
+    <text key="Install now">今すぐインストール</text>
+    <text key="Choose the parent folder for LightX2V">LightX2V フォルダーを作成する場所を選択してください</text>
+    <text key="Installing…">インストール中…</text>
+    <text key="Open LightX2V">LightX2V を開く</text>
+    <text key="Installation complete">インストールが完了しました</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">この場所には既に LightX2V がインストールされています。別の場所を選択するか、既存のアプリを開いて更新してください。</text>
+  </language>
+  <language code="ko">
+    <text key="Choose install location">설치 위치 선택</text>
+    <text key="Install now">지금 설치</text>
+    <text key="Choose the parent folder for LightX2V">LightX2V 폴더를 만들 상위 폴더를 선택하세요</text>
+    <text key="Installing…">설치 중…</text>
+    <text key="Open LightX2V">LightX2V 열기</text>
+    <text key="Installation complete">설치 완료</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">이 위치에는 LightX2V가 이미 설치되어 있습니다. 다른 위치를 선택하거나 기존 앱을 열어 업데이트하세요.</text>
+  </language>
+  <language code="pt">
+    <text key="Choose install location">Escolher local de instalação</text>
+    <text key="Install now">Instalar agora</text>
+    <text key="Choose the parent folder for LightX2V">Escolha a pasta onde será criada a pasta LightX2V</text>
+    <text key="Installing…">A instalar…</text>
+    <text key="Open LightX2V">Abrir LightX2V</text>
+    <text key="Installation complete">Instalação concluída</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">O LightX2V já está instalado neste local. Escolha outra pasta ou abra a aplicação instalada para a atualizar.</text>
+  </language>
+  <language code="ru">
+    <text key="Choose install location">Выбрать папку установки</text>
+    <text key="Install now">Установить</text>
+    <text key="Choose the parent folder for LightX2V">Выберите папку, в которой будет создана папка LightX2V</text>
+    <text key="Installing…">Установка…</text>
+    <text key="Open LightX2V">Открыть LightX2V</text>
+    <text key="Installation complete">Установка завершена</text>
+    <text key="LightX2V already exists here. Choose another location or open the existing app to update.">LightX2V уже установлен в этой папке. Выберите другую папку или откройте установленное приложение для обновления.</text>
+  </language>
+</languages>

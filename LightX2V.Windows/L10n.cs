@@ -1,17 +1,72 @@
+using System.Globalization;
+using System.Text.Json;
+
 namespace LightX2V.Windows;
+
+public sealed record InterfaceLanguage(string Code, string Name)
+{
+    public override string ToString() => Name;
+}
 
 public sealed class L10n : Observable
 {
-    public static L10n Current { get; } = new(); public string Language { get; private set; } = "zh";
-    public void Use(string language) { Language = language == "en" ? "en" : "zh"; Changed("Item[]"); Changed(nameof(Language)); }
+    public static readonly IReadOnlyList<InterfaceLanguage> Options =
+    [
+        new("zh", "简体中文"), new("en", "English"), new("fr", "Français"),
+        new("ja", "日本語"), new("ko", "한국어"), new("de", "Deutsch"),
+        new("ru", "Русский"), new("es", "Español"), new("pt", "Português")
+    ];
+
+    public static L10n Current { get; } = new();
+    public string Language { get; private set; } = "zh";
+    public CultureInfo Culture => CultureInfo.GetCultureInfo(Language == "zh" ? "zh-Hans" : Language);
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> Catalogs = new();
+    string previousLanguage = "zh";
+
+    public static string Normalize(string? language)
+    {
+        var code = language?.Split('-')[0].ToLowerInvariant();
+        return Options.FirstOrDefault(option => option.Code == code)?.Code ?? "zh";
+    }
+
+    public void Use(string language)
+    {
+        previousLanguage = Language;
+        Language = Normalize(language);
+        Changed("Item[]");
+        Changed(nameof(Language));
+        Changed(nameof(Culture));
+    }
+
+    static IReadOnlyDictionary<string, string> Catalog(string language)
+    {
+        if (language == "en") return English;
+        return Catalogs.GetOrAdd(language, static language =>
+        {
+            if (language == "zh")
+            {
+                var combined = new Dictionary<string, string>(UpdateStrings.Chinese);
+                foreach (var source in new IReadOnlyDictionary<string, string>[] { SetupStrings.Chinese, DriverStrings.Chinese, Chinese })
+                    foreach (var entry in source) combined[entry.Key] = entry.Value;
+                return combined;
+            }
+            using var stream = typeof(L10n).Assembly.GetManifestResourceStream($"LightX2V.Localization.{language}.json")
+                    ?? throw new InvalidOperationException($"Missing interface language: {language}");
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
+        });
+    }
+
     public string Relocalize(string message)
     {
-        var key=Chinese.FirstOrDefault(pair=>pair.Value==message).Key;
-        return this[key??message];
+        var key = Catalog(previousLanguage).FirstOrDefault(pair => pair.Value == message).Key;
+        return this[key ?? message];
     }
-    public string this[string key] => Language == "zh" ? Chinese.GetValueOrDefault(key, DriverStrings.Chinese.GetValueOrDefault(key, SetupStrings.Chinese.GetValueOrDefault(key, UpdateStrings.Chinese.GetValueOrDefault(key,key)))) : English.GetValueOrDefault(key, key);
+
+    public string this[string key] => Catalog(Language).GetValueOrDefault(key, English.GetValueOrDefault(key, key));
     static readonly Dictionary<string, string> Chinese = new()
     {
+        ["LightX2V APP is already running."] = "LightX2V 已在运行。",
+        ["Run {0}"] = "第 {0} 次", ["{0}m {1}s"] = "{0} 分 {1} 秒",
         ["Graphics software is installed"]="显卡软件已安装",
         ["Searching known model locations"]="正在查找常用模型位置",
         ["Searching local disks for models"]="正在搜索本地磁盘中的模型",
@@ -250,5 +305,5 @@ public sealed class L10n : Observable
         ["Exit while running"] = "正在生成图像。退出将停止本次任务。",
         ["Generation cancelled"] = "本次生成已停止，可复制上方提示词重新生成。"
     };
-    static readonly Dictionary<string, string> English = new() { ["Launch location restricts desktop integration"]="This launch location restricts opening websites and folders. Close this copy and reopen LightX2V from its desktop shortcut or a normal installation folder.", ["Requested browser to open model page"]="The model page was sent to your browser. If no window appears, copy the link into your browser.", ["Link copied"]="Link copied. Paste it into your browser to open the page.", ["enhancement"]="Enhancing prompt",["Model download help"]="Automatic download retrieves and verifies all model files. For a manual download, run this command with the corresponding official CLI.",["Configure Python first"]="Choose a native Windows Python environment in Settings first.", ["missing_image"]="The selected image is missing.",["image_too_large"]="Choose an image under 100 MB and 40 million pixels.",["unsupported_image"]="Choose a PNG, JPEG, WebP, BMP or TIFF image.",["invalid_image"]="Unable to read this image.",["Up to 3 reference images"]="Add up to 3 reference images.",["Settings summary"]="3 settings. You can switch language at any time.", ["Generated"]="Generated", ["running"] = "Generating", ["completed"] = "Completed", ["failed"] = "Failed", ["cancelled"] = "Cancelled", ["interrupted"] = "Interrupted", ["loading"] = "Loading model", ["encoding"] = "Encoding prompt", ["sampling"] = "Generating image", ["decoding"] = "Decoding image", ["Interrupted message"] = "The app exited before generation finished. Copy the earlier prompt to try again.", ["Generation failed"] = "Generation failed. Open the log for details.", ["2K memory"] = "2K images need more available memory", ["Enter a valid seed"] = "Enter an integer seed between 0 and 4294967295.", ["Settings description"] = "Connect a native Windows inference environment. Creation history, parameters and images are stored in the workspace.", ["Generation cancelled"] = "Generation stopped. Copy the earlier prompt to try again." };
+    static readonly Dictionary<string, string> English = new() { ["Workspace help"]="Creation history, reference images and generated images are saved in this workspace.", ["Python help"]="Choose a native Windows python.exe or the environment directory containing it.", ["Exit while running"]="An image is being generated. Quitting will stop this task.", ["Launch location restricts desktop integration"]="This launch location restricts opening websites and folders. Close this copy and reopen LightX2V from its desktop shortcut or a normal installation folder.", ["Requested browser to open model page"]="The model page was sent to your browser. If no window appears, copy the link into your browser.", ["Link copied"]="Link copied. Paste it into your browser to open the page.", ["enhancement"]="Enhancing prompt",["Model download help"]="Automatic download retrieves and verifies all model files. For a manual download, run this command with the corresponding official CLI.",["Configure Python first"]="Choose a native Windows Python environment in Settings first.", ["missing_image"]="The selected image is missing.",["image_too_large"]="Choose an image under 100 MB and 40 million pixels.",["unsupported_image"]="Choose a PNG, JPEG, WebP, BMP or TIFF image.",["invalid_image"]="Unable to read this image.",["Up to 3 reference images"]="Add up to 3 reference images.",["Settings summary"]="3 settings. You can switch language at any time.", ["Generated"]="Generated", ["running"] = "Generating", ["completed"] = "Completed", ["failed"] = "Failed", ["cancelled"] = "Cancelled", ["interrupted"] = "Interrupted", ["loading"] = "Loading model", ["encoding"] = "Encoding prompt", ["sampling"] = "Generating image", ["decoding"] = "Decoding image", ["Interrupted message"] = "The app exited before generation finished. Copy the earlier prompt to try again.", ["Generation failed"] = "Generation failed. Open the log for details.", ["2K memory"] = "2K images need more available memory", ["Enter a valid seed"] = "Enter an integer seed between 0 and 4294967295.", ["Settings description"] = "Connect a native Windows inference environment. Creation history, parameters and images are stored in the workspace.", ["Generation cancelled"] = "Generation stopped. Copy the earlier prompt to try again." };
 }
