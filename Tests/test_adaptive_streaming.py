@@ -316,6 +316,11 @@ class OneShotLifecycleTests(unittest.TestCase):
 @unittest.skipUnless(torch is not None and os.environ.get('LIGHTX2V_TEST_GPU') == '1' and os.environ.get('LIGHTX2V_TEST_MODEL'),
                      'requires PyTorch, native GPU opt-in and LIGHTX2V_TEST_MODEL with the official BF16 checkpoint')
 class NativeGpuStreamingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from runtime_profile import configure_attention, detect_backend
+        configure_attention(torch, detect_backend(torch))
+
     def test_official_qwen_language_layers_match_resident(self):
         """Use two actual official layers and actual dimensions, with seven tokens."""
         import json
