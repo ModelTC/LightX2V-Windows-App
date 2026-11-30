@@ -21,6 +21,8 @@ internal static partial class Program
     {
         foreach (var input in new[] { "plain log", "[]", "null", "{\"warning\":\"ordinary JSON\"}", "{\"protocol\":1,\"type\":\"step\",\"step\":\"bad\"}", "{\"protocol\":\"1\",\"type\":\"done\"}", "{\"protocol\":2,\"type\":\"done\"}" })
             Check(BackendEvent.ParseLine(input).GetProperty("message").GetString() == input, "Ordinary or malformed protocol input remains a text log: " + input);
+        var repairable = BackendEvent.ParseLine("""{"protocol":1,"type":"repairable","backend":"amd_rocm","torch":"2.11","device":"GPU","python":"3.12","missing":["pillow-heif"]}""");
+        Check(repairable.GetProperty("type").GetString() == "repairable", "Missing dependency results reach the environment chooser");
         var ready = BackendEvent.ParseLine("{\"protocol\":1,\"type\":\"ready\",\"device\":\"GPU\",\"torch\":\"2.11\",\"hip\":null,\"cuda\":\"12.8\"}");
         Check(ready.GetProperty("type").GetString() == "ready", "Native probe events accept the null runtime metadata used by CUDA and ROCm");
         foreach (var line in new[] { "{\"protocol\":1,\"type\":\"done\",\"status\":\"completed\",\"seconds\":1e300}", "{\"protocol\":1,\"type\":\"done\",\"status\":\"running\"}" })

@@ -14,6 +14,8 @@ public sealed record EnvironmentCandidate(string Path,bool Ready,string Detail)
     public string Device {get;init;}="";
     public long PythonLength {get;init;}
     public long PythonModifiedUtcTicks {get;init;}
+    public string[] MissingPackages {get;init;}=[];
+    public bool CanRepair=>!Ready&&MissingPackages.Length>0;
     public bool CheckTimedOut {get;init;}
     public string BackendLabel=>Backends.Label(Backend);
     public string ResourceSummary=>GpuTotal>0?$"GPU {GpuTotal/1073741824.0:F1} GiB · {L10n.Current["Available"]} {GpuFree/1073741824.0:F1} GiB · RAM {RamTotal/1073741824.0:F1} GiB":"";
@@ -68,7 +70,7 @@ public static class SetupDiscovery
         try
         {
             var executable=new FileInfo(python);var length=executable.Length;var modified=executable.LastWriteTimeUtc.Ticks;
-            var code=await bridge.RunAsync(python,"check",request,Path.Combine(workspace,"tmp"),e=>{lock(gate)File.AppendAllText(Path.Combine(folder,"probe.ndjson"),JsonSerializer.Serialize(e)+Environment.NewLine);var type=e.GetProperty("type").GetString();if(type=="ready"){ready=true;detail=e.GetProperty("device").GetString()+" · "+e.GetProperty("torch").GetString();metadata=ReadCandidate(python,e);}else if(type=="error")detail=e.GetProperty("message").GetString()??"";},timeout.Token);
+            var code=await bridge.RunAsync(python,"check",request,Path.Combine(workspace,"tmp"),e=>{lock(gate)File.AppendAllText(Path.Combine(folder,"probe.ndjson"),JsonSerializer.Serialize(e)+Environment.NewLine);var type=e.GetProperty("type").GetString();if(type=="ready"){ready=true;detail=e.GetProperty("device").GetString()+" · "+e.GetProperty("torch").GetString();metadata=ReadCandidate(python,e);}else if(type=="repairable"){metadata=ReadCandidate(python,e) with{Ready=false,MissingPackages=e.GetProperty("missing").Deserialize<string[]>()??[]};}else if(type=="error")detail=e.GetProperty("message").GetString()??"";},timeout.Token);
             executable.Refresh();
             if(!executable.Exists||length!=executable.Length||modified!=executable.LastWriteTimeUtc.Ticks)return new(python,false,"The Python executable changed during verification. Check this environment again.");
             return (metadata??new EnvironmentCandidate(python,false,"")) with{Ready=ready&&code==0,Detail=detail.Length>0?detail:$"Python exited without a ready event (code {code}).",PythonLength=length,PythonModifiedUtcTicks=modified};
@@ -154,7 +156,7 @@ public static class SetupDiscovery
         }
         finally{budget.Cancel();}
         token.ThrowIfCancellationRequested();
-        return new EnvironmentSearchResult(results.OrderByDescending(p=>p.Ready).ToArray(),completion);
+        return new EnvironmentSearchResult(results.OrderByDescending(p=>p.Ready).ThenByDescending(p=>p.CanRepair).ToArray(),completion);
     },token).WaitAsync(EnvironmentSearchTimeout+TimeSpan.FromSeconds(2),token);
     public static Dictionary<string,string> Models(AppSettings settings,CancellationToken token) =>
         new ModelDiscovery().Search(settings, null, token, includeFixedDisks:false).Candidates

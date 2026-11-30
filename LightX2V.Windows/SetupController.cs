@@ -101,6 +101,18 @@ public sealed class SetupController : Observable,IDisposable
         environmentChoiceMade=true;
         Driver.ConfirmComputeReady();Selected=candidate;UseExisting=true;
     }
+    public Task RepairEnvironmentAsync(EnvironmentCandidate item)
+    {
+        if(SearchingEnvironments||!item.CanRepair||item.Backend!=Backend||!Environments.Contains(item))return Task.CompletedTask;
+        return Execute(async(token,progress)=>
+        {
+            var checkedEnvironment=await catalog.Repair(item,Workspace,Mirror,progress,token,Backend);
+            token.ThrowIfCancellationRequested();Upsert(checkedEnvironment);
+            if(!checkedEnvironment.Ready)throw new InvalidOperationException(checkedEnvironment.Detail);
+            Driver.ConfirmComputeReady();Selected=checkedEnvironment;UseExisting=true;environmentChoiceMade=true;
+            Stage="Environment ready";
+        });
+    }
     public async Task SelectPythonAsync(string path)
     {
         StopEnvironmentSearch();

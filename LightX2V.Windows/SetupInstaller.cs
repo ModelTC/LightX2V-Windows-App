@@ -206,6 +206,22 @@ public static class SetupInstaller
         await Run(python,["-X","utf8","-m","pip","check"],workspace,Path.Combine(logs,"pip-check.log"),progress,token);
         Files.Write(marker,new{profile=manifest.Profile,state="installed"});return python;
     }
+    internal static async Task InstallMissing(EnvironmentCandidate candidate,string workspace,bool mirror,IProgress<SetupProgress> progress,CancellationToken token)
+    {
+        var manifest=SetupManifest.Read(candidate.Backend);
+        var files=new List<string>();
+        foreach(var name in candidate.MissingPackages)
+        {
+            var package=manifest.Packages.Single(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
+            files.Add(await Download(package,Path.Combine(workspace,"cache","packages"),[],mirror,progress,token));
+        }
+        var constraints=Path.Combine(SetupManifest.Resources,candidate.Backend=="cuda"?"requirements-cuda.lock":"requirements-windows.lock");
+        progress.Report(new("Install missing dependencies",string.Join(", ",candidate.MissingPackages)));
+        var index=mirror?"https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple":"https://pypi.org/simple";
+        await Run(candidate.Path,new[]{"-I","-m","pip","install","--only-binary=:all:","--index-url",index,"-c",constraints}.Concat(files),
+            workspace,Path.Combine(workspace,"logs","repair-dependencies.log"),progress,token);
+    }
+
     public static async Task Run(string executable,IEnumerable<string> arguments,string workspace,string log,IProgress<SetupProgress> progress,CancellationToken token)
     {
         var temp=Path.Combine(workspace,"tmp");Directory.CreateDirectory(temp);Directory.CreateDirectory(Path.GetDirectoryName(log)!);

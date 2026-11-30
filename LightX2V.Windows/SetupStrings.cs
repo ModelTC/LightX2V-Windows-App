@@ -3,6 +3,7 @@ internal static class SetupStrings
 {
     public static readonly IReadOnlyDictionary<string,string> Chinese=new Dictionary<string,string>
     {
+        ["Install missing dependencies"]="补装缺失依赖",
         [SetupPaths.WorkspaceTooLong]=@"工作区路径太长，无法安装运行环境。请选择较短的路径（例如 C:\LightX2V），然后重试。",
         ["Graphics detection could not finish. Your driver may already be installed. Scan again."]="显卡检测暂未完成，这不代表驱动没有安装。请重新扫描。",
         ["Choose a folder or paste its full path"]="选择文件夹，或粘贴完整路径",

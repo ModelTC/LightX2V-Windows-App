@@ -21,7 +21,18 @@ def probe(request, emit):
             version = importlib.metadata.version(name); versions[name] = version
             if minimum and tuple(map(int, re.findall(r'\d+', version)[:3])) < tuple(map(int, minimum.split('.'))): missing.append(name + '>=' + minimum)
         except importlib.metadata.PackageNotFoundError: missing.append(name)
-    if missing: raise RuntimeError('Missing or incompatible dependencies: ' + ', '.join(missing))
+    if missing:
+        if sys.version_info[:2] == (3, 12) and all(name in REQUIRED for name in missing):
+            try:
+                import torch
+                from runtime_profile import detect_backend
+                backend = detect_backend(torch, request.get('backend', 'auto'))
+            except (ImportError, OSError, RuntimeError):
+                pass
+            else:
+                emit('repairable', missing=missing, backend=backend, python=platform.python_version(),
+                     torch=str(torch.__version__), device=torch.cuda.get_device_name(0))
+        raise RuntimeError('Missing or incompatible dependencies: ' + ', '.join(missing))
     # Imports catch broken binary extensions as well as missing metadata.
     for module in ('PIL.Image', 'pillow_heif', 'numpy', 'safetensors.torch', 'transformers', 'diffusers', 'cv2', 'scipy', 'psutil'):
         emit('log', message='Checking ' + module)

@@ -40,6 +40,10 @@ internal static class BackendEvent
         "enhancement_prompt" or "enhancement_thinking" => Text(value, "delta"),
         "enhancement_result" => Text(value, "prompt") && Text(value, "whRatio") && Text(value, "ratioFollow") && Duration(value, "duration"),
         "done" => Text(value, "status") && value.GetProperty("status").GetString() is ("completed" or "failed" or "cancelled") && Optional(value, "seconds", Duration) && Optional(value, "message", Text),
+        "repairable" => Text(value, "device") && Text(value, "torch") && Text(value, "python") &&
+            Text(value, "backend") && value.GetProperty("backend").GetString() is ("amd_rocm" or "cuda") &&
+            value.TryGetProperty("missing", out var missing) && missing.ValueKind == JsonValueKind.Array &&
+            missing.GetArrayLength() > 0 && missing.EnumerateArray().All(p => p.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.GetString())),
         "ready" => Text(value, "device") && Text(value, "torch") && ValidReady(value),
         _ => false
     };

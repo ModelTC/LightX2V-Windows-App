@@ -7,6 +7,16 @@ public interface IEnvironmentCatalog
     Task<EnvironmentSearchResult> Search(AppSettings settings,IProgress<SetupProgress> progress,CancellationToken token);
     Task<EnvironmentCandidate> Probe(string path,string workspace,CancellationToken token,string backend="auto");
     Task<string> Install(string workspace,bool mirror,IProgress<SetupProgress> progress,CancellationToken token,string backend="amd_rocm");
+    async Task<EnvironmentCandidate> Repair(EnvironmentCandidate target,string workspace,bool mirror,IProgress<SetupProgress> progress,CancellationToken token,string backend)
+    {
+        var current=await Probe(target.Path,workspace,token,backend);
+        if(current.CanRepair&&current.Backend==backend)
+        {
+            await SetupInstaller.InstallMissing(current,workspace,mirror,progress,token);
+            current=await ProbeInstalled(target.Path,workspace,token,backend);
+        }
+        return current;
+    }
     Task<EnvironmentCandidate> ProbeInstalled(string python,string workspace,CancellationToken token,string backend="auto")=>Probe(python,workspace,token,backend);
 }
 public sealed class NativeEnvironmentCatalog : IEnvironmentCatalog
@@ -34,8 +44,9 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
     public ObservableCollection<EnvironmentCandidate> Candidates {get;}=[];
     public EnvironmentCandidate? Selected {get;private set;}
     public Action<EnvironmentCandidate>? Chosen;
-    public bool Busy {get=>busy||Driver.Busy;private set{Set(ref busy,value);Changed(nameof(CanInstall));Changed(nameof(Summary));}}
+    public bool Busy {get=>busy||Driver.Busy;private set{Set(ref busy,value);Changed(nameof(CanInstall));Changed(nameof(CanRepair));Changed(nameof(Summary));}}
     public bool Installing {get=>installing;private set=>Set(ref installing,value);}
+    public bool CanRepair=>!Busy;
     public bool CanInstall=>ManagedSupported&&!Busy&&Driver.CanContinue;
     public bool Mirror {get=>mirror;set{if(Set(ref mirror,value)){Changed(nameof(OfficialSource));Changed(nameof(MirrorSource));}}}
     public bool OfficialSource {get=>!Mirror;set{if(value)Mirror=false;}}
@@ -51,11 +62,24 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
     public string Summary=>searching?string.Format(T["Checked {0} · {1} available"],Candidates.Count,Candidates.Count(c=>c.Ready&&c.Backend==Backend)):Busy?T[Installing?"Preparing your environment":"Searching local environments"]:!searched?T["Search your computer for a compatible environment"]:string.Format(T["Found {0} compatible environments"],Candidates.Count(c=>c.Ready&&c.Backend==Backend));
     public string Requirements=>"Python "+SetupManifest.Read(Backend).Python.Version+" · "+string.Join(" · ",new[]{"torch","transformers","diffusers","safetensors"}.Select(name=>SetupManifest.Read(Backend).Packages.Single(p=>p.Name==name)).Select(p=>p.Name+" "+p.Version));
     public string ManagedDescription=>"Python "+SetupManifest.Read(Backend).Python.Version+" · "+Backends.Label(Backend);
+    public ParameterCommand RepairCommand {get;}
     public ParameterCommand SelectCommand {get;}
     public EnvironmentSelectionModel(AppSettings settings,L10n language,bool? managedSupported=null,IEnvironmentCatalog? catalog=null,DriverSetupModel? driver=null)
     {
         this.settings=settings.Clone();T=language;this.catalog=catalog??new NativeEnvironmentCatalog();supportOverride=managedSupported;Driver=driver??new DriverSetupModel(Backends.Resolve("auto",HardwareInfo.Refresh()),()=>this.settings.Workspace,language);Driver.PropertyChanged+=DriverChanged;Mirror=T.Language=="zh";
         this.settings.Backend=Driver.Backend;
+        RepairCommand=new(async value=>
+        {
+            if(value is not EnvironmentCandidate candidate||!candidate.CanRepair||candidate.Backend!=Backend||!Candidates.Contains(candidate))return;
+            await Start(true,async(token,progress)=>
+            {
+                var checkedEnvironment=await this.catalog.Repair(candidate,settings.Workspace,Mirror,progress,token,Backend);
+                token.ThrowIfCancellationRequested();
+                Upsert(checkedEnvironment);
+                if(!checkedEnvironment.Ready)throw new InvalidOperationException(checkedEnvironment.Detail);
+                stage="Environment ready";Changed(nameof(Stage));Percent=100;
+            });
+        });
         SelectCommand=new(value=>
         {
             if(!CanSelect||value is not EnvironmentCandidate candidate||!candidate.Ready||candidate.Backend!=Backend||!Candidates.Contains(candidate))return;
@@ -71,7 +95,7 @@ public sealed class EnvironmentSelectionModel : Observable,IDisposable
         });
         T.PropertyChanged+=LanguageChanged;
     }
-    void DriverChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Busy));Changed(nameof(CanInstall));Changed(nameof(ManagedSupported));Changed(nameof(Summary));}
+    void DriverChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Busy));Changed(nameof(CanInstall));Changed(nameof(CanRepair));Changed(nameof(ManagedSupported));Changed(nameof(Summary));}
     void LanguageChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e){Changed(nameof(Error));Changed(nameof(Summary));Changed(nameof(Stage));}
     void Upsert(EnvironmentCandidate value)
     {

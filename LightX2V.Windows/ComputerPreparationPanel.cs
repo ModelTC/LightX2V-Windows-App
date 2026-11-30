@@ -11,13 +11,15 @@ namespace LightX2V.Windows;
 // The wizard owns one preparation flow. Settings keeps its independent environment chooser.
 public sealed class ComputerPreparationPanel : StackPanel,IDisposable
 {
+    readonly List<Button> repairs=[];
+    readonly Window window;
     readonly SetupController setup;readonly Style choiceStyle;readonly DriverSetupCard driver;
     readonly StackPanel candidates=new(),components=new();readonly List<(RadioButton Radio,EnvironmentCandidate Candidate)> choices=[];
     readonly Button rescan,searchAction;
     bool refreshing;
     public ComputerPreparationPanel(Window window,SetupController setup)
     {
-        this.setup=setup;choiceStyle=(Style)window.FindResource("SetupChoice");DataContext=setup;
+        this.window=window;this.setup=setup;choiceStyle=(Style)window.FindResource("SetupChoice");DataContext=setup;
         var scan=new StackPanel();var heading=new Grid();heading.ColumnDefinitions.Add(new());heading.ColumnDefinitions.Add(new(){Width=GridLength.Auto});scan.Children.Add(heading);
         heading.Children.Add(SetupUi.Text("1 · Check this computer",15,true));
         rescan=SetupUi.Button(window,"Scan again",false,"SetupScanComputer");rescan.Margin=new Thickness(10,0,0,0);Grid.SetColumn(rescan,1);heading.Children.Add(rescan);rescan.Click+=async(_,_)=>await setup.ScanComputerAsync();
@@ -45,7 +47,7 @@ public sealed class ComputerPreparationPanel : StackPanel,IDisposable
     void CandidatesChanged(object? sender,NotifyCollectionChangedEventArgs e){Rebuild();Refresh();}
     void Rebuild()
     {
-        candidates.Children.Clear();choices.Clear();
+        candidates.Children.Clear();choices.Clear();repairs.Clear();
         foreach(var item in setup.Environments)
         {
             var radio=new RadioButton{Style=choiceStyle,GroupName="SetupEnvironment",Margin=new Thickness(0,0,0,10)};
@@ -56,6 +58,13 @@ public sealed class ComputerPreparationPanel : StackPanel,IDisposable
             var state=SetupUi.Text(item.Ready&&item.Backend==setup.Backend?"Available":"Needs attention",11,true);state.Foreground=item.Ready&&item.Backend==setup.Backend?SetupUi.Green:SetupUi.Muted;state.Margin=new Thickness(0,6,0,0);body.Children.Add(state);
             if(!item.Ready)body.Children.Add(new TextBlock{Text=item.Detail,FontSize=10,Foreground=SetupUi.Muted,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,0)});
             radio.Content=body;radio.Checked+=(_,e)=>{if(!refreshing&&e.OriginalSource==radio)setup.AcceptCandidate(item);};choices.Add((radio,item));candidates.Children.Add(radio);
+            if(item.CanRepair&&item.Backend==setup.Backend)
+            {
+                var repair=SetupUi.Button(window,"Install missing dependencies");
+                repair.HorizontalAlignment=HorizontalAlignment.Left;
+                repair.Click+=async(_,_)=>await setup.RepairEnvironmentAsync(item);
+                candidates.Children.Add(repair);repairs.Add(repair);
+            }
         }
     }
     void Changed(object? sender,PropertyChangedEventArgs e)=>Refresh();
@@ -65,6 +74,7 @@ public sealed class ComputerPreparationPanel : StackPanel,IDisposable
         try
         {
             var busy=setup.Busy||setup.Driver.Busy||setup.Owner.IsChecking||setup.Owner.IsRunning||setup.Owner.IsDownloading;
+            foreach(var repair in repairs)repair.IsEnabled=!busy&&!setup.SearchingEnvironments;
             rescan.IsEnabled=!busy;
             driver.Visibility=components.Visibility=setup.ComputerScanned?Visibility.Visible:Visibility.Collapsed;
             driver.IsEnabled=!setup.Busy;
