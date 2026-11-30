@@ -57,7 +57,7 @@ public sealed class FirstRunWindow : Window
         searchStatus.SetBinding(TextBlock.TextProperty,"Setup.ModelSearchStatus");pages[2].Children.Add(searchStatus);
         var downloadBox=new StackPanel();var automatic=SetupUi.Button(this,"Download required files automatically",true,"SetupDownloadModels");automatic.Command=owner.RequiredModelsDownloadCommand;automatic.SetBinding(ContentControl.ContentProperty,"RequiredDownloadLabel");automatic.HorizontalAlignment=HorizontalAlignment.Left;automatic.MinWidth=190;downloadBox.Children.Add(automatic);
         var downloadSummary=new TextBlock{FontSize=12,TextWrapping=TextWrapping.Wrap,Foreground=SetupUi.Muted,Margin=new Thickness(0,10,0,0)};downloadSummary.SetBinding(TextBlock.TextProperty,"ModelDownloadSummary");System.Windows.Automation.AutomationProperties.SetAutomationId(downloadSummary,"SetupDownloadSummary");downloadBox.Children.Add(downloadSummary);pages[2].Children.Add(SetupUi.Card(downloadBox));
-        var template=(DataTemplate)FindResource("ModelCardTemplate");pages[2].Children.Add(new ContentControl{Content=owner.TurboCard,ContentTemplate=template});
+        var template=(DataTemplate)FindResource("ModelCardTemplate");var baseCard=new ContentControl{ContentTemplate=template};baseCard.SetBinding(ContentControl.ContentProperty,new Binding(nameof(owner.TurboCard)){Source=owner});pages[2].Children.Add(baseCard);
         AddHint(pages[2],"You can skip this download. When you want to create images, download the model from the right sidebar in the workspace.");
         var celebration=new StackPanel{Margin=new Thickness(8,24,8,24)};System.Windows.Automation.AutomationProperties.SetAutomationId(celebration,"SetupCompletion");
         var emblem=new Grid{Width=76,Height=76,HorizontalAlignment=HorizontalAlignment.Center};emblem.Children.Add(new Border{Width=64,Height=64,CornerRadius=new CornerRadius(19),Background=SetupUi.Subtle,Child=new Image{Source=(ImageSource)Application.Current.FindResource("Sparkles"),Width=32,Height=38}});
@@ -122,7 +122,7 @@ public sealed class FirstRunWindow : Window
             else if(setup.CanDownloadEnvironment)await setup.PrepareEnvironmentAsync(true);
         }
         else if(setup.Page==2){if(setup.CanContinue)setup.Page=3;else await setup.DownloadModelsAsync();}
-        else{owner.SelectStandardModel();Completed=true;Close();}
+        else{owner.SelectModelVariant(owner.Settings.Int8);Completed=true;Close();}
         Refresh();
     }
 }

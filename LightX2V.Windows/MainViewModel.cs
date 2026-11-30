@@ -77,19 +77,21 @@ public sealed partial class MainViewModel : Observable, IDisposable
         SubmitCommand=new(()=>_=GenerateAsync(),()=>CanGenerate);StopCommand=new(()=>_=StopAsync(),()=>IsGenerationBusy&&!IsStopping);
         NewCommand = new(NewCreation,()=>!IsImporting); GenerateCommand = new(() => { if (IsGenerationBusy) _ = StopAsync(); else _ = GenerateAsync(); }, () => IsGenerationBusy && !IsStopping || CanGenerate);
         SettingsCommand = new(() => RequestSettings?.Invoke(), () => !IsGenerationBusy && !IsImporting && !IsDownloading && !IsPreparingSetup); CheckCommand = new(() => _ = CheckForUiAsync(), () => !IsGenerationBusy && !IsChecking && !IsDownloading);
-        ModelFolderCommand = new(async()=>{try{await WindowsShell.RevealAsync(Settings.Model);Toast="";}catch(Exception e){Toast=ShellFailure(e,"Unable to open Explorer");}});
+        ModelFolderCommand = new(async()=>{try{await WindowsShell.RevealAsync(Settings.SelectedModelPath);Toast="";}catch(Exception e){Toast=ShellFailure(e,"Unable to open Explorer");}});
         LogCommand = new(ToggleLog); InspectorCommand = new(() => ShowInspector = !ShowInspector); ReturnCommand = new(() => { if (activeJob != null) Selected = activeJob; });
         ExampleCommand = new(p => Prompt = ExamplePrompt(p?.ToString())); ReuseCommand = new(p => Reuse(p as Generation)); CopyCommand = new(p => Copy(p as Generation)); RevealCommand = new(p => _ = RevealAsync(p as Generation)); ExportCommand = new(p => Export(p as Generation)); OpenLogCommand = new(p => OpenLog(p as Generation)); RemoveCommand = new(p => Remove(p as Generation));
         timer = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => { activeJob?.Refresh();RefreshLiveLog(); }, dispatcher); timer.Start();
     }
     static string ExamplePrompt(string? key) => key switch { "light" => "A quiet Japanese cafe on a rainy afternoon, soft window light, cinematic photography, warm tones", "nature" => "A tiny glass house in a misty green forest, soft morning sunlight, architectural photography, peaceful atmosphere", _ => "A capybara wearing a wizard hat sits at a desk, reading a book by candlelight. Oil painting style, delicate brushwork, warm tones." };
-    public bool CanSelectModel=>!IsGenerationBusy&&!IsPreparingSetup;
+    public bool CanSelectModel=>!IsDownloading&&!IsGenerationBusy&&!IsPreparingSetup;
     public bool HasSelectedModel=>Settings.ModelSelected;
-    public string ModelSelectorLabel=>HasSelectedModel?"Qwen-Image-2.1-Turbo · "+T["Standard"]:T["Choose model"];
-    public void SelectStandardModel()
+    public string ModelSelectorLabel=>HasSelectedModel?"Qwen-Image-2.1-Turbo · "+(Settings.Int8?"INT8":T["Standard"]):T["Choose model"];
+    public void SelectStandardModel()=>SelectModelVariant(false);
+    public void SelectModelVariant(bool int8)
     {
-        if(IsGenerationBusy||IsPreparingSetup)return;
-        Settings.ModelSelected=true;ModelExpanded=true;ParametersExpanded=true;SavePreferences();RefreshStatus();
+        if(!CanSelectModel)return;
+        SetModelVariant(int8);
+        Settings.ModelSelected=true;ShowInspector=true;ModelExpanded=true;ParametersExpanded=true;RememberCreation();SavePreferences();RefreshStatus();
     }
     public void SetLanguage(string language) { T.Use(language); Toast=T.Relocalize(Toast);SavePreferences(); foreach (var g in all) g.Refresh(); RefreshLogPanel(); RefreshStatus(); ContentUpdated?.Invoke(); }
     public void ApplySettings(AppSettings settings)
@@ -210,7 +212,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         var g=new Generation{CreationId=submittedCreation,Python=settings.Python};
         g.Directory=Path.Combine(settings.Workspace,"outputs",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+g.Id[..8]);
         try{settings.Validate();Directory.CreateDirectory(g.Directory);}catch(Exception e){Toast=e.Message;return;}
-        g.Request=new(){Backend=settings.Backend,Repository=settings.Repository,Model=settings.Model,Config=Path.Combine(AppContext.BaseDirectory,"Resources","qwen_image_21_turbo.json"),
+        g.Request=new(){Backend=settings.Backend,Repository=settings.Repository,Model=settings.SelectedModelPath,Int8=settings.Int8,Config=Path.Combine(AppContext.BaseDirectory,"Resources","qwen_image_21_turbo.json"),
             Prompt=submittedPrompt.Trim(),Width=d.Width,Height=d.Height,Seed=seedValue,Output=Path.Combine(g.Directory,"image.png"),PromptEnhancement=enhancement,Resolution=resolution};
         try
         {
@@ -248,7 +250,7 @@ public sealed partial class MainViewModel : Observable, IDisposable
         }
         finally { FinishGeneration(g, client); }
     }
-    void Reuse(Generation? g) { if (g == null||IsImporting) return;Selected=g;InputImages.Clear();foreach(var image in g.Request.InputImages)InputImages.Add(image); Prompt = g.Request.Prompt;EnhancementEnabled=g.Request.PromptEnhancement?.Enabled==true; RandomSeed = true;if(g.Request.Resolution is int resolution){Tier=resolution==2048?2:resolution==512?0:1;Ratio="Adaptive";return;} for (int t = 0; t < 3; t++) foreach (var r in Presets.Ratios.Where(r=>r!="Adaptive")) { if (Presets.Dimensions(t, r) == (g.Request.Width, g.Request.Height)) { Tier = t; Ratio = r; return; } } if(g.Request.InputImages.Count>0){var image=g.Request.InputImages[^1];for(int t=0;t<3;t++)if(Presets.AdaptiveDimensions(t,image.Width,image.Height)==(g.Request.Width,g.Request.Height)){Tier=t;Ratio="Adaptive";return;}} }
+    void Reuse(Generation? g) { if (g == null||IsImporting||!CanSelectModel) return;Selected=g;SelectModelVariant(g.Request.Int8);InputImages.Clear();foreach(var image in g.Request.InputImages)InputImages.Add(image); Prompt = g.Request.Prompt;EnhancementEnabled=g.Request.PromptEnhancement?.Enabled==true; RandomSeed = true;if(g.Request.Resolution is int resolution){Tier=resolution==2048?2:resolution==512?0:1;Ratio="Adaptive";return;} for (int t = 0; t < 3; t++) foreach (var r in Presets.Ratios.Where(r=>r!="Adaptive")) { if (Presets.Dimensions(t, r) == (g.Request.Width, g.Request.Height)) { Tier = t; Ratio = r; return; } } if(g.Request.InputImages.Count>0){var image=g.Request.InputImages[^1];for(int t=0;t<3;t++)if(Presets.AdaptiveDimensions(t,image.Width,image.Height)==(g.Request.Width,g.Request.Height)){Tier=t;Ratio="Adaptive";return;}} }
     void Copy(Generation? g) { if (g?.Completed != true) return; try { Clipboard.SetImage(ImageLoader.Load(g.Request.Output, 0)); Toast = ""; } catch (Exception e) { Toast = e.Message; } }
     void Export(Generation? g) { if (g?.Completed != true) return; var dlg = new SaveFileDialog { Filter = "PNG image|*.png", FileName = "LightX2V-" + g.Id[..8] + ".png" }; if (dlg.ShowDialog() == true) { try { File.Copy(g.Request.Output, dlg.FileName, true); Toast = T["Exported"]; } catch (Exception e) { Toast = e.Message; } } }
     void Remove(Generation? g) { if (g == null || all.Any(x => x.CreationId == g.CreationId && x.Running)) return; all.RemoveAll(x => x.CreationId == g.CreationId);creationSettings.Remove(g.CreationId); RefreshRecent(); if (creation == g.CreationId) NewCreation(); Persist(); }

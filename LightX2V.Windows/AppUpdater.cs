@@ -130,7 +130,7 @@ internal static partial class AppUpdater
     static void ValidateDestination(PackageLayout layout, AppSettings settings)
     {
         AppMaintenance.ValidatePath(layout.Root);
-        foreach (var path in new[] { settings.Workspace, settings.Python, settings.Repository, settings.Model,
+        foreach (var path in new[] { settings.Workspace, settings.Python, settings.Repository, settings.Model, settings.Int8Directory,
                      settings.T2IDirectory, settings.I2IDirectory, AppSettings.PreferencesRoot() })
             if (Path.IsPathFullyQualified(path) && AppMaintenance.Contains(layout.Root, path))
                 throw new InvalidOperationException("Move the app outside your workspace and component folders before updating.");

@@ -7,7 +7,7 @@
 - Keep README content to downloads, build status and source build instructions. Public release text is English.
 - Use localization resources consistently. Language preference is independent of the workspace; changing language preserves drafts, references and tasks.
 - App-authored log file text is English. Preserve user input, model output and third-party logs in their original form.
-- Mac parity is pinned to `65acaee0c063200651629cb21df7c46711687e65`. INT8 is deferred. Do not upgrade inference pins as part of UI work.
+- The Standard and INT8 Qwen model variants follow the Mac App model selector and preparation flow. Do not upgrade inference pins as part of UI work.
 
 - First-run settings share the three compact language, workspace and Python environment cards with general settings. Save verifies the environment and opens the workspace. Models are downloaded on demand.
 

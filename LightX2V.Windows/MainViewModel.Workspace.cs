@@ -6,14 +6,14 @@ public sealed partial class MainViewModel
     void RememberCreation()
     {
         if(loading||viewModelDisposed)return;
-        creationSettings[creation]=new(){Tier=Tier,Ratio=Ratio,EnhancementEnabled=EnhancementEnabled};Persist();
+        creationSettings[creation]=new(){Int8=Settings.Int8,Tier=Tier,Ratio=Ratio,EnhancementEnabled=EnhancementEnabled};Persist();
     }
     void RestoreCreation(Generation? generation)
     {
         if(generation==null)return;
         if(!creationSettings.TryGetValue(generation.CreationId,out var parameters))
         {
-            parameters=new(){EnhancementEnabled=generation.HasEnhancement};
+            parameters=new(){Int8=generation.Request.Int8,EnhancementEnabled=generation.HasEnhancement};
             if(generation.Request.Resolution is int resolution){parameters.Tier=resolution==512?0:resolution==2048?2:1;}
             else foreach(var t in Enumerable.Range(0,3))foreach(var r in Presets.Ratios.Where(r=>r!="Adaptive"))
                 if(Presets.Dimensions(t,r)==(generation.Request.Width,generation.Request.Height)){parameters.Tier=t;parameters.Ratio=r;}
@@ -22,7 +22,7 @@ public sealed partial class MainViewModel
     }
     void RestoreParameters(CreationParameters parameters)
     {
-        tier=parameters.Tier;ratio=parameters.Ratio;Settings.EnhancementEnabled=parameters.EnhancementEnabled;
+        SetModelVariant(parameters.Int8);tier=parameters.Tier;ratio=parameters.Ratio;Settings.EnhancementEnabled=parameters.EnhancementEnabled;
         Changed(nameof(Tier));Changed(nameof(Ratio));Changed(nameof(EnhancementEnabled));Changed(nameof(SizeText));RefreshStatus();
     }
 
@@ -70,7 +70,7 @@ public sealed partial class MainViewModel
             selected=current;creation=activeId??Guid.NewGuid().ToString("N");
             if(current!=null)RestoreCreation(current);
             else if(activeId!=null&&creationSettings.TryGetValue(activeId,out var parameters))RestoreParameters(parameters);
-            else RestoreParameters(new(){EnhancementEnabled=Settings.EnhancementEnabled});
+            else RestoreParameters(new(){Int8=Settings.Int8,EnhancementEnabled=Settings.EnhancementEnabled});
             Changed(nameof(Selected));RefreshTurns();
             Persist();
             if (saved.Recovered) Toast = T["Creation history was recovered from saved task records."];

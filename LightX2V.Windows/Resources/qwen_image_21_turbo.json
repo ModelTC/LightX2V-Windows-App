@@ -11,7 +11,7 @@
     0.414568
   ],
   "do_time_shift": false,
-  "resolution": 1024,
+  "request_defaults": {"resolution": 1024},
   "cpu_offload": false,
   "text_encoder_cpu_offload": true,
   "attn_type": "torch_sdpa",

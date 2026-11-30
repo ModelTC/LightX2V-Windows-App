@@ -7,7 +7,7 @@ Windows baseline: `88333e1` (v0.3.12). Mac source remains unchanged.
 | --- | --- | --- |
 | Initial setup | Mac GeneralSettingsView | Show language, workspace and PyTorch environment on one page. Save opens the workspace after verification. |
 | Workspace / welcome | Mac Views: 232 / flexible / 320 columns; Windows MainWindow already uses three columns | Match spacing, hierarchy, controls and disabled states; retain Windows captions. Review both languages and 100/150/200% display scaling. |
-| Model selection | Mac ModelSelector: family then variant; Windows fixed text | Family / Standard choice. INT8 intentionally absent. Existing workspaces use Standard. |
+| Model selection | Mac ModelSelector: family then variant; Windows fixed text | The family opens a two-option control for Standard and INT8. Existing records without a variant use Standard. |
 | Image import | Mac InputImages maximumCount=8, 100 MB / 40 MP, batch rollback; Windows maximum=3, file picker only | One policy used by C# and Python. Picker, drop, paste and result-as-reference share atomic import. Test 1/3/8, ninth rejection and damaged mixed batch. |
 | Composer | Mac PromptEditor: Enter send, Shift-Enter newline, IME handling; Windows Ctrl-Enter only | Match Enter semantics without submitting an active composition. Preserve ordinary text paste. |
 | Creation parameters | Mac CreationSettings / WorkspaceStorage; Windows only saves generation requests | Persist per-creation settings and active creation; history switches restore settings. New creation uses Mac defaults. Preserve old histories. |
@@ -23,7 +23,7 @@ Windows baseline: `88333e1` (v0.3.12). Mac source remains unchanged.
 Code comparison is not UI or GPU acceptance. Offscreen renders are not interactive desktop checks.
 Use isolated directories for regressions and uninstall fixtures. Preserve original models, environments and creations.
 AMD real generation and RTX user-assisted results must record version, commit, hardware and scenario.
-INT8 remains deferred. Existing inference pins and resource planning stay unchanged unless a reproduced defect requires a separately verified fix.
+Standard and INT8 share the model selector and generation controls. The INT8 DiT uses int8-triton on CUDA or int8-rocm on ROCm, with a resident or component-offload resource plan.
 
 ## Visual references
 

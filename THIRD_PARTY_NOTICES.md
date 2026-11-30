@@ -5,6 +5,7 @@ This application uses the following projects. Their licenses apply to their resp
 | Component | Source / fixed version | License information |
 | --- | --- | --- |
 | LightX2V inference source | [ModelTC/LightX2V](https://github.com/ModelTC/LightX2V), commit `acc30da4434bdbf6f3fc825a6ad68d53382d7c70` | Apache-2.0; [retained license](third_party/licenses/LightX2V-Apache-2.0.txt); additional component licenses remain inside the bundled source |
+| CPython development headers and import library | [Python 3.12.10 for Windows x64](https://www.nuget.org/packages/python/3.12.10), package SHA-256 `0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8`, used for Triton launcher compilation | PSF license included in `cpython-3.12.10-sdk.zip` |
 | llama.cpp | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp), official Windows Vulkan release `b11564` | MIT; retained at `LightX2V.Windows/Resources/LICENSE-llama.cpp.txt` and copied into the runtime |
 | LLVM OpenMP runtime | Included by the pinned llama.cpp release | The release's `LICENSE-LLVM-OpenMP` is copied alongside its binaries |
 | .NET / WPF | Microsoft .NET 10, self-contained Windows x64 publish | SDK `LICENSE.txt` and `ThirdPartyNotices.txt` are retained in the portable package |

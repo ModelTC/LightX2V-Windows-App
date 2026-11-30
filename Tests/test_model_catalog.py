@@ -39,6 +39,23 @@ class ModelCatalogTests(unittest.TestCase):
         self.assertTrue(catalog['compatibilityVersion'])
         self.assertEqual(downloads.REPOSITORIES, {key: model['repository'] for key, model in catalog['models'].items()})
 
+    def test_int8_sources_require_official_weights_and_skip_apple_libraries(self):
+        pins = downloads.MODELS['int8']['expectedWeights']
+        files = self.repository_files('int8')
+        files['transformer/diffusion_pytorch_model.safetensors.index.json'] = 128
+        files.update({path: pin['size'] for path, pin in pins.items()})
+        files['apple_silicon_metal/demo.metallib'] = 64
+        selected = self.metadata('int8', files)
+        self.assertFalse(any('metallib' in item['path'] for item in selected))
+        self.assertEqual({item['path'] for item in selected if item['path'].endswith('.safetensors')}, set(pins))
+        self.assertEqual({item['path']:item['sha256'] for item in selected if item['path'] in pins},
+                         {path:pin['sha256'] for path,pin in pins.items()})
+        with self.assertRaisesRegex(ValueError, 'official INT8 checkpoint'):
+            self.metadata('int8', files, 'huggingFace')  # fixture supplies an unrelated digest
+        del files[next(iter(pins))]
+        with self.assertRaisesRegex(ValueError, 'official INT8 checkpoint'):
+            self.metadata('int8', files)
+
     def test_both_sources_require_tokenizer_processor_and_scheduler_files(self):
         for source in ('huggingFace', 'modelScope'):
             for missing in ('processor/tokenizer.json', 'processor/processor_config.json', 'scheduler/scheduler_config.json'):

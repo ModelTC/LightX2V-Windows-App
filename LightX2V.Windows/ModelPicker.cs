@@ -17,11 +17,11 @@ internal sealed class ModelPicker
     const string FamilyName = "Qwen-Image-2.1-Turbo";
     static readonly Brush Selection = new SolidColorBrush(Color.FromRgb(233, 233, 233));
     readonly MainViewModel vm;
-    readonly Button anchor, family, standard;
+    readonly Button anchor, family, standard, int8;
     readonly Popup popup, variantPopup;
     readonly Border variants;
     readonly TextBlock familyLabel;
-    readonly Shape familyCheck, variantCheck;
+    readonly Shape familyCheck, variantCheck,int8Check;
 
     internal ModelPicker(Window window, Button anchor, MainViewModel vm)
     {
@@ -90,16 +90,25 @@ internal sealed class ModelPicker
             if (vm.CanSelectModel) vm.SelectStandardModel();
             Close(restoreFocus: true);
         };
-        standard.PreviewKeyDown += (_, e) =>
+        int8Check=Mark("M1,5 L4,8 9,2");int8Check.Margin=new Thickness(8,0,0,0);
+        var int8Row=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
+        int8Row.Children.Add(new TextBlock{Text="INT8",FontSize=12,FontWeight=FontWeights.Medium});
+        int8Row.Children.Add(int8Check);
+        int8=PickerButton(window,"ModelVariantInt8",int8Row);
+        AutomationProperties.SetName(int8,"INT8");int8.Padding=new Thickness(0);int8.Height=32;int8.Template=CapsuleTemplate();
+        int8.Click+=(_,_)=>{vm.SelectModelVariant(true);Close(restoreFocus:true);};
+        standard.PreviewKeyDown+=(_,e)=>
         {
-            if (e.Key is not (Key.Left or Key.Tab)) return;
-            e.Handled = true;
-            HideVariants();
-            family.Focus();
+            if(e.Key==Key.Right){e.Handled=true;int8.Focus();}
+            else if(e.Key==Key.Left){e.Handled=true;HideVariants();family.Focus();}
         };
+        int8.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Left){e.Handled=true;standard.Focus();}};
+        var options=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Columns=2};
+        standard.Margin=new Thickness(0,0,2,0);int8.Margin=new Thickness(2,0,0,0);
+        options.Children.Add(standard);options.Children.Add(int8);
         variantContent.Children.Add(new Border
         {
-            Background = Selection, CornerRadius = new CornerRadius(20), Padding = new Thickness(4), Child = standard
+            Background = Selection, CornerRadius = new CornerRadius(20), Padding = new Thickness(4), Child = options
         });
         variants = Card(variantContent, 302, 16);
         var variantPanel = new Grid { DataContext = vm };
@@ -174,8 +183,11 @@ internal sealed class ModelPicker
     {
         if (popup.IsOpen) { Close(restoreFocus: true); return; }
         familyLabel.Text = vm.HasSelectedModel ? vm.ModelSelectorLabel : FamilyName;
-        familyCheck.Opacity = variantCheck.Opacity = vm.HasSelectedModel ? 1 : 0;
-        standard.Background = vm.HasSelectedModel ? Brushes.White : Brushes.Transparent;
+        familyCheck.Opacity = vm.HasSelectedModel ? 1 : 0;
+        variantCheck.Opacity=vm.HasSelectedModel&&!vm.Settings.Int8?1:0;
+        int8Check.Opacity=vm.HasSelectedModel&&vm.Settings.Int8?1:0;
+        int8.Background=int8Check.Opacity==1?Brushes.White:Brushes.Transparent;
+        standard.Background = variantCheck.Opacity==1 ? Brushes.White : Brushes.Transparent;
         popup.PopupAnimation = SystemParameters.ClientAreaAnimation ? PopupAnimation.Fade : PopupAnimation.None;
         popup.IsOpen = true;
     }
@@ -191,7 +203,7 @@ internal sealed class ModelPicker
                 variants.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
                 { EasingFunction = new SineEase(), FillBehavior = FillBehavior.Stop });
         }
-        if (focus) standard.Focus();
+        if (focus) (vm.Settings.Int8?int8:standard).Focus();
     }
 
     void HideVariants()

@@ -73,7 +73,7 @@
         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
          <Image Source="{StaticResource AppIcon}" Width="24" Height="24" VerticalAlignment="Top"/>
          <StackPanel Margin="9,0,0,0">
-          <WrapPanel><TextBlock Text="LightX2V" FontWeight="SemiBold"/><TextBlock Text="Qwen-Image-2.1-Turbo" Foreground="{StaticResource Muted}" FontSize="10" Margin="8,1,0,0"/></WrapPanel>
+          <WrapPanel><TextBlock Text="LightX2V" FontWeight="SemiBold"/><TextBlock Text="{Binding ModelTitle}" Foreground="{StaticResource Muted}" FontSize="10" Margin="8,1,0,0"/></WrapPanel>
           <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><StackPanel Orientation="Horizontal" Visibility="{Binding Completed,Converter={StaticResource Bool}}"><Grid Width="10" Height="10" Margin="0,1,5,0"><Ellipse Fill="#47755D"/><Path Data="M2.5,5 L4.3,7 7.8,3" Stroke="White" StrokeThickness="1.1"/></Grid><TextBlock Text="{Binding ResultStatus}" Foreground="#47755D" FontSize="10"/><TextBlock Text="·" Foreground="{StaticResource Muted}" Margin="7,0" FontSize="10"/></StackPanel><TextBlock Foreground="{StaticResource Muted}" FontSize="10" ToolTip="{Binding Meta}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding Duration}"/><Style.Triggers><DataTrigger Binding="{Binding Running}" Value="True"><Setter Property="Text" Value="{Binding Elapsed}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
          </StackPanel>
         </StackPanel>

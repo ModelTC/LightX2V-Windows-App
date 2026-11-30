@@ -16,7 +16,7 @@ public sealed class ModelCard : Observable
     double? etaSeconds;
     public string Key { get; }
     public string Title => owner.T[title];
-    public string DisplayTitle=>Key=="turbo"?Title:Key=="t2i"?"PE-T2I":"PE-I2I";
+    public string DisplayTitle=>Key is "turbo" or "int8"?Title:Key=="t2i"?"PE-T2I":"PE-I2I";
     public string Repository { get; }
     public long PathRevision {get;private set;}
     public string Path
@@ -112,7 +112,10 @@ public sealed class ModelCard : Observable
 
 public sealed partial class MainViewModel
 {
-    public ModelCard TurboCard {get;private set;}=null!;
+    ModelCard standardCard=null!,int8Card=null!;
+    public ModelCard TurboCard=>Settings.Int8?int8Card:standardCard;
+    internal IReadOnlyList<ModelCard> AllModelCards=>[standardCard,int8Card,T2ICard,I2ICard];
+    string SelectedDownloadSource=>Settings.Int8?Settings.Int8DownloadSource:Settings.DownloadSource;
     public ModelCard T2ICard {get;private set;}=null!;
     public ModelCard I2ICard {get;private set;}=null!;
     public IReadOnlyList<ModelCard> ModelCards=>[TurboCard,T2ICard,I2ICard];
@@ -128,9 +131,9 @@ public sealed partial class MainViewModel
             ModelStateChanged();
         }
     }
-    public bool UseAutomaticDownloadSource {get=>Settings.DownloadSource is not ("huggingFace" or "modelScope");set{if(value)SetDownloadSource("auto");}}
-    public bool UseHuggingFace {get=>Settings.DownloadSource=="huggingFace";set{if(value)SetDownloadSource("huggingFace");}}
-    public bool UseModelScope {get=>Settings.DownloadSource=="modelScope";set{if(value)SetDownloadSource("modelScope");}}
+    public bool UseAutomaticDownloadSource {get=>SelectedDownloadSource is not ("huggingFace" or "modelScope");set{if(value)SetDownloadSource("auto");}}
+    public bool UseHuggingFace {get=>SelectedDownloadSource=="huggingFace";set{if(value)SetDownloadSource("huggingFace");}}
+    public bool UseModelScope {get=>SelectedDownloadSource=="modelScope";set{if(value)SetDownloadSource("modelScope");}}
     public bool IsDownloading=>downloadCancellation!=null;
     public bool IsDownloadingAll=>downloadingAll;
     public bool CanConfigureModels=>!IsPreparingSetup&&!IsGenerationBusy&&!IsImporting&&!IsDownloading;
@@ -171,7 +174,8 @@ public sealed partial class MainViewModel
             var definition = ModelCatalog.Get(key);
             return new ModelCard(this, key, definition.Title, definition.Repository);
         }
-        TurboCard = Card("turbo");
+        standardCard=Card("turbo");
+        int8Card=Card("int8");
         T2ICard = Card("t2i");
         I2ICard = Card("i2i");
         RequiredModelsDownloadCommand = new(() =>
@@ -196,15 +200,25 @@ public sealed partial class MainViewModel
     {
         if (Settings.T2IDirectory.Length == 0) Settings.T2IDirectory = DefaultModelPath(T2ICard.Repository);
         if (Settings.I2IDirectory.Length == 0) Settings.I2IDirectory = DefaultModelPath(I2ICard.Repository);
-        TurboCard.AssignPath(Settings.Model);
+        if (Settings.Int8Directory.Length==0) Settings.Int8Directory=DefaultModelPath(int8Card.Repository);
+        standardCard.AssignPath(Settings.Model);
+        int8Card.AssignPath(Settings.Int8Directory);
         T2ICard.AssignPath(Settings.T2IDirectory);
         I2ICard.AssignPath(Settings.I2IDirectory);
-        foreach (var card in ModelCards) RefreshModel(card);
+        foreach (var card in AllModelCards) RefreshModel(card);
+        Changed(nameof(TurboCard));Changed(nameof(ModelCards));
         Changed(nameof(EnhancementEnabled));
         Changed(nameof(UseAutomaticDownloadSource));
         Changed(nameof(UseHuggingFace));
         Changed(nameof(UseModelScope));
         ModelStateChanged();
+    }
+    void SetModelVariant(bool int8)
+    {
+        if(Settings.Int8==int8)return;
+        Settings.Int8=int8;
+        Changed(nameof(TurboCard));Changed(nameof(ModelCards));
+        Changed(nameof(UseAutomaticDownloadSource));Changed(nameof(UseHuggingFace));Changed(nameof(UseModelScope));
     }
     internal void SetModelPath(ModelCard card,string value)
     {
@@ -214,6 +228,7 @@ public sealed partial class MainViewModel
             Settings.Model = value;
             Changed(nameof(Settings));
         }
+        else if (card.Key == "int8") Settings.Int8Directory=value;
         else if (card.Key == "t2i") Settings.T2IDirectory = value;
         else Settings.I2IDirectory = value;
         SavePreferences();
@@ -222,8 +237,8 @@ public sealed partial class MainViewModel
     }
     void SetDownloadSource(string source)
     {
-        if (!CanConfigureModels || Settings.DownloadSource == source) return;
-        Settings.DownloadSource = source;
+        if (!CanConfigureModels || SelectedDownloadSource == source) return;
+        if(Settings.Int8)Settings.Int8DownloadSource=source;else Settings.DownloadSource=source;
         SavePreferences();
         Changed(nameof(UseAutomaticDownloadSource));
         Changed(nameof(UseHuggingFace));
@@ -262,6 +277,7 @@ public sealed partial class MainViewModel
     void ModelStateChanged()
     {
         if (TurboCard == null) return;
+        Changed(nameof(CanSelectModel));
         foreach (var card in ModelCards) card.Refresh();
         foreach (var name in new[] { nameof(IsDownloading), nameof(IsBaseModelDownloading), nameof(CanConfigureModels), nameof(CanToggleEnhancement), nameof(DownloadAllLabel), nameof(IsDownloadingAll), nameof(RequiredModelsReady), nameof(RequiredDownloadLabel), nameof(ModelDownloadSummary), nameof(CanGenerate), nameof(CanAddImages) })
             Changed(name);
@@ -348,7 +364,7 @@ public sealed partial class MainViewModel
                 ModelStateChanged();
             });
             Setup.StopModelSearch();
-            var request = new ModelDownloadRequest(card.Key, UseAutomaticDownloadSource ? "auto" : Settings.DownloadSource, card.Path, Settings.Python, Settings.Workspace);
+            var request = new ModelDownloadRequest(card.Key, SelectedDownloadSource, card.Path, Settings.Python, Settings.Workspace, card.Key=="int8"?standardCard.Path:card.Key=="turbo"?int8Card.Path:null);
             var result = await modelDownloader.DownloadAsync(request, progress, token);
             if (token.IsCancellationRequested || result.Cancelled)
             {

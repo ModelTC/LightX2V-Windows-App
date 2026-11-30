@@ -127,6 +127,12 @@ internal static partial class Program
         Check(standard != null && standard.PointToScreen(new Point()).X > family.PointToScreen(new Point(family.ActualWidth,0)).X &&
             family.PointToScreen(new Point())==familyPosition,
             "The Standard model choice opens to the right of the family");
+        var int8=PopupButton("ModelVariantInt8");
+        Check(int8!=null&&int8.PointToScreen(new Point()).X>standard!.PointToScreen(new Point()).X,"INT8 appears beside Standard");
+        Invoke(int8!);await Task.Delay(200);
+        Check(window.ViewModel.TurboCard.Key=="int8"&&window.ViewModel.ModelSelectorLabel.Contains("INT8"),"Choosing INT8 updates the preparation card and model label");
+        Invoke(model);await Task.Delay(200);Invoke(PopupButton("ModelFamily")!);await Task.Delay(200);
+        standard=PopupButton("ModelVariantStandard");
         CaptureDesktopWindow(window, "desktop-model-picker");
         Invoke(standard!);
         await Task.Delay(250);

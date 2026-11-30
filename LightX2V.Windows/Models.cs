@@ -33,6 +33,10 @@ public sealed class AppSettings
 {
     public string Workspace { get; set; } = ""; public string Python { get; set; } = ""; public string Repository { get; set; } = ""; public string Model { get; set; } = "";
     public string Backend {get;set;}="auto";
+    public bool Int8 {get;set;}
+    public string Int8Directory {get;set;}="";
+    public string Int8DownloadSource {get;set;}="auto";
+    [JsonIgnore] public string SelectedModelPath=>Int8?Int8Directory:Model;
     public bool ModelSelected {get;set;}=true;
     public bool EnhancementEnabled {get;set;}=true;
     public string T2IDirectory {get;set;}="";
@@ -43,7 +47,7 @@ public sealed class AppSettings
     {
         workspace ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "LightX2V");
         string ModelPath(string key) => Path.Combine(workspace, "models", ModelCatalog.Get(key).Repository.Replace('/', Path.DirectorySeparatorChar));
-        return new() { ModelSelected=false, Workspace = workspace, Model = ModelPath("turbo"), T2IDirectory = ModelPath("t2i"), I2IDirectory = ModelPath("i2i") };
+        return new() { ModelSelected=false, Workspace = workspace, Model = ModelPath("turbo"), Int8Directory=ModelPath("int8"), T2IDirectory = ModelPath("t2i"), I2IDirectory = ModelPath("i2i") };
     }
     public AppSettings AtWorkspace(string workspace)
     {
@@ -54,29 +58,31 @@ public sealed class AppSettings
         if(Managed(result.Python,"environments"))result.Python="";
         if(Managed(result.Repository,"runtimes"))result.Repository="";
         if(result.Model.Length==0||Managed(result.Model,"models"))result.Model=fresh.Model;
+        if(result.Int8Directory.Length==0||Managed(result.Int8Directory,"models"))result.Int8Directory=fresh.Int8Directory;
         if(result.T2IDirectory.Length==0||Managed(result.T2IDirectory,"models"))result.T2IDirectory=fresh.T2IDirectory;
         if(result.I2IDirectory.Length==0||Managed(result.I2IDirectory,"models"))result.I2IDirectory=fresh.I2IDirectory;
         return result;
     }
     public void ValidateWorkspace(){if(!Path.IsPathFullyQualified(Workspace))throw new InvalidOperationException("Choose an absolute workspace path.");Directory.CreateDirectory(Workspace);var p=Path.Combine(Workspace,".write-probe-"+Guid.NewGuid().ToString("N"));File.WriteAllText(p,"");File.Delete(p);}
     public void ValidateEnvironment(){ValidateWorkspace();if(!Path.IsPathFullyQualified(Python)||!File.Exists(Python)||!Python.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Choose a native Windows Python executable.");}
-    public AppSettings Clone() => new() { ModelSelected=ModelSelected, Backend=Backend, Workspace = Workspace, Python = Python, Repository = Repository, Model = Model,EnhancementEnabled=EnhancementEnabled,T2IDirectory=T2IDirectory,I2IDirectory=I2IDirectory,DownloadSource=DownloadSource };
+    public AppSettings Clone() => new() { Int8=Int8,Int8Directory=Int8Directory,Int8DownloadSource=Int8DownloadSource,ModelSelected=ModelSelected, Backend=Backend, Workspace = Workspace, Python = Python, Repository = Repository, Model = Model,EnhancementEnabled=EnhancementEnabled,T2IDirectory=T2IDirectory,I2IDirectory=I2IDirectory,DownloadSource=DownloadSource };
     public void Validate()
     {
-        foreach (var p in new[] { Workspace, Python, Repository, Model }) if (!Path.IsPathFullyQualified(p)) throw new InvalidOperationException("Choose absolute paths in Settings.");
+        foreach (var p in new[] { Workspace, Python, Repository, SelectedModelPath }) if (!Path.IsPathFullyQualified(p)) throw new InvalidOperationException("Choose absolute paths in Settings.");
         if (!File.Exists(Python) || !Python.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Choose a native Windows Python executable.");
         if (!File.Exists(Path.Combine(Repository, "lightx2v", "infer.py"))) throw new InvalidOperationException("LightX2V source directory is invalid.");
-        if (!File.Exists(Path.Combine(Model, "model_index.json"))) throw new InvalidOperationException("Model directory is invalid.");
+        if (!File.Exists(Path.Combine(SelectedModelPath, "model_index.json"))) throw new InvalidOperationException("Model directory is invalid.");
         Directory.CreateDirectory(Workspace);
     }
 }
 public sealed class Preferences { public bool WorkspaceConfirmed {get;set;}=true; public int SchemaVersion {get;set;}=1; public bool ModelExpanded {get;set;}=true;public bool ParametersExpanded {get;set;}=true; public string Language { get; set; } = "zh"; public AppSettings Settings { get; set; } = new(); }
-public sealed class CreationParameters {public int Tier {get;set;}=1;public string Ratio {get;set;}="Adaptive";public bool EnhancementEnabled {get;set;}=true;}
+public sealed class CreationParameters {public bool Int8 {get;set;}public int Tier {get;set;}=1;public string Ratio {get;set;}="Adaptive";public bool EnhancementEnabled {get;set;}=true;}
 public sealed class WorkspaceState { public Dictionary<string,CreationParameters> Creations {get;set;}=[];public string? ActiveCreationId {get;set;} public int SchemaVersion { get; set; } = 1; public List<Generation> Generations { get; set; } = []; }
 public sealed class InputImage {public string Id {get;set;}=Guid.NewGuid().ToString("N");public string Path {get;set;}="";public string Name {get;set;}="";public int Width {get;set;}public int Height {get;set;}}
 public sealed class InferenceRequest
 {
     public string Backend {get;set;}="auto";
+    public bool Int8 {get;set;}
     public PromptEnhancementSettings? PromptEnhancement {get;set;}
     public int? Resolution {get;set;}
     public string Task {get;set;}="t2i";public List<InputImage> InputImages {get;set;}=[];public int ReferenceResolution {get;set;}=512;
@@ -117,6 +123,7 @@ public sealed class Generation : Observable
     [JsonIgnore] public bool Completed => Status == "completed"; [JsonIgnore] public bool Running => Status == "running"; [JsonIgnore] public bool Failed => !Completed && !Running;
     [JsonIgnore] public string ResultStatus => L10n.Current[Completed?"Generated":Status];
     [JsonIgnore] public string Duration => L10n.Current.Language=="zh"?$"{(int)Seconds/60} 分 {(int)Seconds%60} 秒":$"{(int)Seconds/60}m {(int)Seconds%60}s";
+    [JsonIgnore] public string ModelTitle=>Request.Int8?"Qwen-Image-2.1-Turbo-INT8":"Qwen-Image-2.1-Turbo";
     [JsonIgnore] public string CreatedTime => CreatedAt.ToString("HH:mm");
     [JsonIgnore] public int RunOrdinal {get;set;}
     [JsonIgnore] public string LogRunLabel=>(L10n.Current.Language=="zh"?$"第 {RunOrdinal} 次":"Run "+RunOrdinal)+" · "+CreatedAt.ToString("HH:mm:ss")+" · "+ResultStatus;

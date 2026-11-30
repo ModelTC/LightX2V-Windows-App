@@ -15,7 +15,7 @@ G = planner.GIB
 
 def inventory():
     def component(size, block, static, largest, vision=0):
-        return dict(bytes=int(size*G), largest_block_bytes=int(block*G), static_bytes=int(static*G),
+        return dict(int8_weights=0, bytes=int(size*G), largest_block_bytes=int(block*G), static_bytes=int(static*G),
                     largest_tensor_bytes=int(largest*G), vision_bytes=int(vision*G), embedding_bytes=0)
     return dict(transformer=component(13.25,.42,.18,.24),
                 text_encoder=component(15.25,.35,1.1,1.1,.6),
@@ -81,6 +81,14 @@ class ResourcePlanTests(unittest.TestCase):
     def plan(self, resource, width=512,height=512,task='t2i',policy=None,**request):
         with patch.object(planner,'model_inventory',return_value=inventory()):
             return planner.plan_resources('unused',resource,width,height,task,policy,**request)
+    def test_int8_low_memory_never_selects_bf16_streaming(self):
+        weights = inventory()
+        weights['transformer']['int8_weights'] = 224
+        with patch.object(planner, 'model_inventory', return_value=weights):
+            plan = planner.plan_resources('unused', runtime(), 1024, 1024, int8=True)
+        self.assertFalse(plan['feasible'])
+        self.assertEqual(plan['strategy'], 'component_offload')
+
     def test_8gb_32gb_uses_ssd_for_both_and_retains_bf16_size(self):
         plan=self.plan(runtime())
         self.assertEqual(plan['strategy'],'ssd_streaming')

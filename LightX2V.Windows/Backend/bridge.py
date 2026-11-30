@@ -235,11 +235,18 @@ def run(request, config, parent):
     if pressure['severe']:
         raise RuntimeError('System memory is critically low before loading the model. Close other applications and retry.')
     free_vram=runtime['free']
-    plan=plan_resources(request['model'],runtime,width,height,task=task,prompt=prompt,reference_count=len(references),reference_resolution=512)
+    int8=request.get('int8', False)
+    if type(int8) is not bool:
+        raise ValueError('Invalid model variant.')
+    if int8:
+        config.update(dit_quantized=True, weight_auto_quant=False,
+                      dit_quant_scheme='int8-triton' if backend=='cuda' else 'int8-rocm',
+                      dit_quantized_ckpt=str(Path(request['model'])/'transformer'))
+    plan=plan_resources(request['model'],runtime,width,height,task=task,prompt=prompt,reference_count=len(references),reference_resolution=512,int8=int8)
     config,profile=inference_profile(backend,config,width,height,free_vram,plan=plan)
     atomic_json(folder/'resource-plan.json',plan)
     if not plan['feasible']:
-        raise RuntimeError('Current available memory is below the estimated budget even with streaming. Close other applications and retry. See resource-plan.json in the task directory.')
+        raise RuntimeError('Current available memory is below the estimated budget for this model. Close other applications and retry. See resource-plan.json in the task directory.')
     emit('log',message='Automatic resource plan: '+profile)
     config['_app_one_shot_worker']=True
     frozen=folder/'config.json'; atomic_json(frozen,config)

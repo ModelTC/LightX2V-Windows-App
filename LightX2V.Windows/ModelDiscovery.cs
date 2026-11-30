@@ -18,7 +18,7 @@ public sealed class ModelDiscovery : IModelDiscovery
     public Task<ModelSearchResult> SearchAsync(AppSettings settings,IProgress<ModelSearchProgress> progress,CancellationToken token)=>Task.Run(()=>Search(settings,progress,token),token);
     public static IEnumerable<string> PreferredRoots(AppSettings settings)
     {
-        yield return settings.Model;yield return settings.T2IDirectory;yield return settings.I2IDirectory;
+        yield return settings.Model;yield return settings.Int8Directory;yield return settings.T2IDirectory;yield return settings.I2IDirectory;
         yield return Path.Combine(settings.Workspace,"models");
         var parent=Path.GetDirectoryName(settings.Workspace.TrimEnd(Path.DirectorySeparatorChar));
         if(parent!=null)yield return Path.Combine(parent,"Models");
@@ -41,13 +41,14 @@ public sealed class ModelDiscovery : IModelDiscovery
         var ignored=new HashSet<string>(new[]{"$Recycle.Bin","System Volume Information","Recovery","Config.Msi",".git","node_modules","site-packages","blobs",".lightx2v-downloads"},StringComparer.OrdinalIgnoreCase);
         var protectedRoots=new[]{Environment.SpecialFolder.Windows,Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86}
             .Select(Environment.GetFolderPath).Where(p=>p.Length>0).Select(Path.GetFullPath).ToArray();
-        bool AllFound()=>ready.Count==ModelCatalog.Models.Count;
+        var wanted=ModelCatalog.Models.Where(entry=>entry.Key!=(settings.Int8?"turbo":"int8")).ToArray();
+        bool AllFound()=>ready.Count==wanted.Length;
         void Report(string stage,ModelCandidate? candidate=null)
         {if(candidate!=null||last.ElapsedMilliseconds>200){progress?.Report(new(stage,candidate,visited,skipped));last.Restart();}}
         void Check(string directory)
         {
             if(!checkedPaths.Add(directory))return;
-            foreach(var (key,definition) in ModelCatalog.Models)
+            foreach(var (key,definition) in wanted)
             {
                 if(ready.Contains(key))continue;
                 // Checking only recognizable roots avoids opening model metadata in every unrelated directory.

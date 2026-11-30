@@ -55,7 +55,8 @@ def metadata(resource, source, timeout=30, check=lambda: None, deadline=None):
 
     repo = REPOSITORIES[resource]
     if source == 'huggingFace':
-        url = f'https://huggingface.co/api/models/{repo}/tree/main?recursive=true'
+        revision = MODELS[resource].get('huggingFaceRevision', 'main')
+        url = f'https://huggingface.co/api/models/{repo}/tree/{revision}?recursive=true'
         files = []
         while url:
             with open_repository(url) as response:
@@ -68,7 +69,7 @@ def metadata(resource, source, timeout=30, check=lambda: None, deadline=None):
                     raise ValueError('Unexpected repository pagination URL.')
         result = [dict(path=f['path'], size=f['size'], sha256=f.get('lfs', {}).get('oid'),
                        git_sha1=None if f.get('lfs') else f.get('oid')) for f in files if f['type'] == 'file']
-        base = f'https://huggingface.co/{repo}/resolve/main/'
+        base = f'https://huggingface.co/{repo}/resolve/{revision}/'
     elif source == 'modelScope':
         url = f'https://modelscope.cn/api/v1/models/{repo}/repo/files?Revision=master&Recursive=true'
         with open_repository(url) as response:
@@ -86,10 +87,16 @@ def metadata(resource, source, timeout=30, check=lambda: None, deadline=None):
         if not parts or path.startswith('/') or '..' in parts or '\\' in path or ':' in path:
             raise ValueError('Invalid repository file path.')
         allowed = parts[0] in model.get('downloadDirectories', []) or path in model['downloadFiles']
+        if path.endswith('.safetensors') and 'expectedWeights' in model and path not in model['expectedWeights']:
+            continue
         if allowed:
             file['url'] = base + urllib.parse.quote(path, safe='/')
             selected.append(file)
     available = {file['path']: file for file in selected}
+    for name, pin in model.get('expectedWeights', {}).items():
+        if name not in available or available[name]['size'] != pin['size'] or available[name].get('sha256') not in (None, pin['sha256']):
+            raise ValueError('Repository does not match the official INT8 checkpoint: ' + name)
+        available[name].update(sha256=pin['sha256'], git_sha1=None)
     if not set(model['requiredFiles']) <= available.keys():
         raise ValueError('Repository is missing required model files.')
     for directory, layout in model.get('weightComponents', {}).items():
@@ -398,7 +405,36 @@ def cached_download_bytes(root, spec):
         return 0
 
 
-def download_files(root, files, check):
+def reuse_shared_weight(shared_model, target, spec, cache, check):
+    import tempfile
+    if (not shared_model or not spec.get('sha256') or
+            spec['path'] not in ('text_encoder/model.safetensors', 'vae/diffusion_pytorch_model.safetensors')):
+        return False
+    shared = Path(shared_model)/spec['path']
+    staged = None
+    try:
+        if not shared.is_file() or shared.stat().st_size != spec['size'] or shared.resolve() == target:
+            return False
+        emit('download_status', message='Checking shared model weight: ' + spec['path'])
+        with shared.open('rb') as source, tempfile.NamedTemporaryFile(dir=cache, delete=False) as dest:
+            staged = Path(dest.name)
+            digest = hashlib.sha256()
+            while chunk := source.read(8*1024**2):
+                check()
+                dest.write(chunk)
+                digest.update(chunk)
+        if digest.hexdigest() != spec['sha256']:
+            return False
+        os.replace(staged, target)
+        return True
+    except OSError:
+        return False
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
+def download_files(root, files, check, shared_model=None):
     import shutil
     needed = required_download_space(root, files)
     if shutil.disk_usage(root).free < needed:
@@ -452,6 +488,9 @@ def download_files(root, files, check):
         key = download_key(spec)
         part = cache/(key+'.partial')
         import shutil
+        if reuse_shared_weight(shared_model, path, spec, cache, check):
+            completed += spec['size']
+            continue
         allocated = part.stat().st_size if part.exists() else 0
         needed = max(0, spec['size'] - allocated) + 1024**3
         if shutil.disk_usage(root).free < needed:
@@ -519,7 +558,8 @@ def run(request, parent):
             check()
             emit('download_source', source=route, fallback=index > 0)
             try:
-                return route, files, download_files(root, files, check)
+                shared = request.get('sharedModel') if resource in ('turbo', 'int8') else None
+                return route, files, (download_files(root, files, check, shared) if shared else download_files(root, files, check))
             except Cancelled:
                 raise
             except Exception:

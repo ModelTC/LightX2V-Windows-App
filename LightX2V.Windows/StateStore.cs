@@ -35,6 +35,8 @@ public static class StateStore
         settings.Python ??= "";
         settings.Repository ??= "";
         settings.Model ??= "";
+        settings.Int8Directory ??= "";
+        if(settings.Int8DownloadSource is not ("huggingFace" or "modelScope"))settings.Int8DownloadSource="auto";
         settings.T2IDirectory ??= "";
         settings.I2IDirectory ??= "";
         if (settings.Backend is not ("auto" or "cuda" or "amd_rocm")) settings.Backend = "auto";

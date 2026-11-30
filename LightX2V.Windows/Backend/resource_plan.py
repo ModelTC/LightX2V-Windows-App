@@ -181,6 +181,7 @@ def model_inventory(model_path, policy=None):
         if not isinstance(text_arch, dict):
             raise ModelMetadataError(f'Invalid text_config in {config_path}')
         result[component] = {
+            'int8_weights': sum(item['dtype'] == 'I8' for item in included.values()),
             'layer_count': architecture.get('num_layers', text_arch.get('num_hidden_layers', len(blocks))),
             'hidden_size': (architecture.get('num_attention_heads', 0) * architecture.get('attention_head_dim', 0)
                             or text_arch.get('hidden_size', 0)),
@@ -243,7 +244,7 @@ def _positive_arch(component, key, fallback):
 
 
 def plan_resources(model_path, runtime, width, height, task='t2i', policy=None, *,
-                   prompt=None, reference_count=None, reference_resolution=512):
+                   prompt=None, reference_count=None, reference_resolution=512, int8=False):
     """Return a JSON plan from the current resource sample and actual request.
 
     All adapters keep the VAE and DiT pre/post weights on the GPU. The complete
@@ -271,6 +272,8 @@ def plan_resources(model_path, runtime, width, height, task='t2i', policy=None, 
         raise ValueError('shared_memory must be a boolean from device detection')
     inventory = model_inventory(model_path, p)
     dit, text, vae = (inventory[name] for name in ('transformer', 'text_encoder', 'vae'))
+    if bool(dit['int8_weights']) != int8:
+        raise ModelMetadataError('The selected model variant does not match the DiT checkpoint dtype.')
     layers = _positive_arch(dit, 'layer_count', p['default_transformer_layers'])
     hidden = _positive_arch(dit, 'hidden_size', p['default_hidden_size'])
     text_hidden = _positive_arch(text, 'hidden_size', p['default_hidden_size'])
@@ -356,6 +359,8 @@ def plan_resources(model_path, runtime, width, height, task='t2i', policy=None, 
     candidates = [('full_resident', False, False), ('component_offload', False, False),
                   ('block_offload', False, False), ('block_offload', False, True),
                   ('ssd_streaming', True, True)]
+    if int8:
+        candidates = [item for item in candidates if item[0] in ("full_resident", "component_offload")]
     chosen = None
     for strategy, dit_stream, text_stream in candidates:
         for tile in tile_options:
@@ -383,7 +388,7 @@ def plan_resources(model_path, runtime, width, height, task='t2i', policy=None, 
     if token_source != 'tokenizer_json':
         reasons.append('Prompt token estimate uses ' + token_source + '; the budget is conservative.')
     if not feasible:
-        reasons.append('Even streamed execution exceeds the estimated available budget; release memory before retrying.')
+        reasons.append('The estimated working set exceeds the available budget for all supported loading strategies.')
     config_changes = {'cpu_offload': cpu_offload, 'offload_granularity': granularity,
                       'text_encoder_cpu_offload': cpu_offload,
                       'use_tiling_vae': tile is not None,

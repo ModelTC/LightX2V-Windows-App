@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace LightX2V.Windows;
 
-public sealed record ModelDownloadRequest(string Resource,string Source,string Destination,string Python,string Workspace);
+public sealed record ModelDownloadRequest(string Resource,string Source,string Destination,string Python,string Workspace,string? SharedModel=null);
 public sealed record ModelDownloadProgress(string Phase,string File,double Percent,double BytesPerSecond,string Source="",double? EtaSeconds=null,int RetryDelay=0);
 public sealed record ModelDownloadResult(bool Completed,bool Cancelled=false,string Message="");
 public interface IModelDownloader
@@ -18,7 +18,7 @@ public sealed class NativeModelDownloader : IModelDownloader
         if(!File.Exists(request.Python))throw new InvalidOperationException(L10n.Current["Configure Python first"]);
         var folder=Path.Combine(request.Workspace,"downloads",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
         var signal=Path.Combine(folder,"cancel.signal");var input=Path.Combine(folder,"request.json");
-        Files.Write(input,new{resource=request.Resource,source=request.Source,destination=request.Destination,cancelFile=signal});
+        Files.Write(input,new{resource=request.Resource,source=request.Source,destination=request.Destination,sharedModel=request.SharedModel,cancelFile=signal});
         var start=new ProcessStartInfo(request.Python){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=System.Text.Encoding.UTF8,StandardErrorEncoding=System.Text.Encoding.UTF8};
         foreach(var arg in new[]{"-X","utf8","-u",Path.Combine(AppContext.BaseDirectory,"Backend","download_models.py"),input,"--parent",Environment.ProcessId.ToString()})start.ArgumentList.Add(arg);
         var temp=Path.Combine(request.Workspace,"tmp");Directory.CreateDirectory(temp);start.Environment["TEMP"]=temp;start.Environment["TMP"]=temp;

@@ -313,6 +313,22 @@ class SourceFallbackTests(unittest.TestCase):
 
 
 class TransferFailureTests(unittest.TestCase):
+    def test_reuse_shared_checkpoint_is_verified_and_independent(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'standard'/'vae'/'diffusion_pytorch_model.safetensors'
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b'good')
+            target = root/'target'
+            spec = dict(path='vae/diffusion_pytorch_model.safetensors', size=4,
+                        sha256=hashlib.sha256(b'good').hexdigest())
+            self.assertTrue(downloads.reuse_shared_weight(root/'standard', target, spec, root, lambda: None))
+            target.write_bytes(b'edit')
+            self.assertEqual(source.read_bytes(), b'good')
+            source.write_bytes(b'bad!')
+            self.assertFalse(downloads.reuse_shared_weight(root/'standard', target, spec, root, lambda: None))
+            self.assertEqual(target.read_bytes(), b'edit')
+
     @contextlib.contextmanager
     def serve(self, handler):
         server = ThreadingHTTPServer(('127.0.0.1', 0), handler)

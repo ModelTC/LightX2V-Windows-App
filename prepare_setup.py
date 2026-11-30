@@ -43,6 +43,10 @@ with zipfile.ZipFile(archive) as source:
         raise ValueError('Invalid native source archive')
 print(f'First-run payload verified: {len(packages)} pinned packages; source {manifest["source"]["revision"]}')
 
+sdk = root / 'cpython-3.12.10-sdk.zip'
+if hashlib.sha256(sdk.read_bytes()).hexdigest() != '7fba2c909a8505f04cfa1a204b2ec901d948f9032a120968592039c1d7c9c487':
+    raise ValueError('Bundled CPython compiler SDK checksum mismatch')
+
 # The CUDA runtime is separate; normal builds validate committed pins, never resolve latest.
 cuda = json.loads((root/'manifest-cuda.json').read_text(encoding='utf-8'))
 if cuda['profile'] != 'native-nvidia-cu128-v2' or cuda['python'] != manifest['python'] or cuda['source'] != manifest['source']:

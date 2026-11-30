@@ -306,7 +306,7 @@ public sealed class SetupController : Observable,IDisposable
         StopModelSearch();
         if(disposed||Page!=2||owner.IsDownloading)return;
         var source=new CancellationTokenSource();modelSearch=source;
-        var settings=owner.Settings.Clone();var revisions=owner.ModelCards.ToDictionary(c=>c.Key,c=>c.PathRevision);
+        var settings=owner.Settings.Clone();var revisions=owner.AllModelCards.ToDictionary(c=>c.Key,c=>c.PathRevision);
         SearchingModels=true;ModelSearchStatus=T["Searching local models"];
         bool Current()=>!disposed&&ReferenceEquals(modelSearch,source)&&Page==2&&owner.Settings.Workspace==settings.Workspace&&!owner.IsDownloading;
         var progress=new Progress<ModelSearchProgress>(value=>
@@ -314,7 +314,7 @@ public sealed class SetupController : Observable,IDisposable
             if(!Current())return;
             if(value.Candidate is {} found)
             {
-                var card=owner.ModelCards.Single(c=>c.Key==found.Key);
+                var card=owner.AllModelCards.Single(c=>c.Key==found.Key);
                 if(found.Ready&&card.PathRevision==revisions[card.Key])
                 {
                     card.ApplyDiscoveredPath(found.Path);Changed(nameof(CanContinue));

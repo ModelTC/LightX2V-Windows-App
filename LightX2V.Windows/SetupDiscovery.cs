@@ -211,7 +211,7 @@ public static class ModelValidation
                     if (Math.Abs(sigmas[i].GetDouble() - model.SampleSigmas[i]) > 0.000001) return false;
             }
             foreach (var (component, layout) in model.WeightComponents)
-                if (!WeightComponentReady(ChildPath(directory, component), layout)) return false;
+                if (!WeightComponentReady(ChildPath(directory, component), layout, component == "transformer" ? key == "int8" : null)) return false;
             if (model.ModelFile.Length > 0 && !Gguf(ChildPath(directory, model.ModelFile))) return false;
             return model.ProjectorFiles.Length == 0 || model.ProjectorFiles.Any(file => Gguf(ChildPath(directory, file)));
         }
@@ -247,15 +247,26 @@ public static class ModelValidation
         return path;
     }
 
-    static bool WeightComponentReady(string directory, ModelWeightComponent layout)
+    static bool WeightComponentReady(string directory, ModelWeightComponent layout, bool? int8)
     {
         var indexPath = ChildPath(directory, layout.Index);
-        if (!File.Exists(indexPath)) return Safetensors(ChildPath(directory, layout.File));
+        if (!File.Exists(indexPath)) return int8 != true && Safetensors(ChildPath(directory, layout.File), int8);
         using var index = JsonDocument.Parse(File.ReadAllText(indexPath));
         var weights = index.RootElement.GetProperty("weight_map");
         var files = weights.EnumerateObject().Select(weight => weight.Value.GetString()!).Distinct().ToArray();
+        if (int8 == true)
+        {
+            string[] layers = ["attn.to_q","attn.to_k","attn.to_v","attn.to_out.0","img_mlp.gate_layer","img_mlp.proj","img_mlp.out"];
+            for (var block = 0; block < 32; block++)
+                foreach (var layer in layers)
+                {
+                    var name = $"transformer_blocks.{block}.{layer}.weight";
+                    if (!weights.TryGetProperty(name, out var weight) || !weights.TryGetProperty(name+"_scale", out var scale)
+                        || weight.GetString() != scale.GetString()) return false;
+                }
+        }
         return files.Length > 0 && files.All(file => file.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase)
-            && Safetensors(ChildPath(directory, file)));
+            && Safetensors(ChildPath(directory, file), int8, int8 == true ? weights : null));
     }
 
     public static bool Gguf(string path)
@@ -271,7 +282,7 @@ public static class ModelValidation
         return stream.Read(magic) == 4 && magic.SequenceEqual("GGUF"u8);
     }
 
-    static bool Safetensors(string path)
+    static bool Safetensors(string path, bool? int8, JsonElement? index = null)
     {
         using var file = File.OpenRead(path);
         if (file.Length < 10) return false;
@@ -279,6 +290,9 @@ public static class ModelValidation
         var headerLength = reader.ReadUInt64();
         if (headerLength > 64 * 1024 * 1024 || headerLength + 8 > (ulong)file.Length) return false;
         using var json = JsonDocument.Parse(reader.ReadBytes((int)headerLength));
+        if (index is {} map)
+            foreach (var item in map.EnumerateObject())
+                if (item.Value.GetString() == Path.GetFileName(path) && !json.RootElement.TryGetProperty(item.Name, out _)) return false;
         var dataLength = file.Length - 8 - (long)headerLength;
         long lastOffset = 0;
         var hasTensor = false;
@@ -286,7 +300,18 @@ public static class ModelValidation
         {
             if (item.Name == "__metadata__") continue;
             var tensor = item.Value;
-            if (string.IsNullOrEmpty(tensor.GetProperty("dtype").GetString())) return false;
+            var dtype = tensor.GetProperty("dtype").GetString();
+            if (string.IsNullOrEmpty(dtype)) return false;
+            if (int8 == false && (dtype == "I8" || item.Name.EndsWith(".weight_scale", StringComparison.Ordinal))) return false;
+            if (int8 == true && item.Name.EndsWith(".weight_scale", StringComparison.Ordinal))
+            {
+                if (dtype != "F32" || !json.RootElement.TryGetProperty(item.Name[..^6], out var weight)
+                    || weight.GetProperty("dtype").GetString() != "I8") return false;
+                var shape = weight.GetProperty("shape");
+                var scale = tensor.GetProperty("shape");
+                if (shape.GetArrayLength()!=2 || scale.GetArrayLength() is <1 or >2 || scale[0].GetInt64()!=shape[0].GetInt64()
+                    || scale.GetArrayLength()==2 && scale[1].GetInt64()!=1) return false;
+            }
             if (tensor.GetProperty("shape").EnumerateArray().Any(dimension => dimension.GetInt64() < 0)) return false;
             var offsets = tensor.GetProperty("data_offsets");
             if (offsets.GetArrayLength() != 2) return false;

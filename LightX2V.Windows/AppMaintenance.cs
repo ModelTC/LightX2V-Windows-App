@@ -90,13 +90,13 @@ public static class AppMaintenance
                         Add(child, ManagedEnvironmentGroup);
             }
             foreach(var file in new[]{"workspace.json","workspace.json.bak"})Add(Path.Combine(root,file),"workspace");
-            foreach(var model in new[]{record.Model,record.T2IDirectory,record.I2IDirectory}.Where(p=>!string.IsNullOrWhiteSpace(p)))
+            foreach(var model in new[]{record.Model,record.Int8Directory,record.T2IDirectory,record.I2IDirectory}.Where(p=>!string.IsNullOrWhiteSpace(p)))
             {
                 var external=!Contains(Path.Combine(root,"models"),model);
                 if(external)
                 {
                     // A configured folder must identify a supported model; never offer a broad arbitrary folder.
-                    if(!new[]{"turbo","t2i","i2i"}.Any(key=>ModelCatalog.Get(key).RequiredFiles.Any(file=>File.Exists(Path.Combine(model,file)))))
+                    if(!ModelCatalog.Models.Keys.Any(key=>ModelCatalog.Get(key).RequiredFiles.Any(file=>File.Exists(Path.Combine(model,file)))))
                         throw new InvalidDataException("An external model folder cannot be identified safely: "+model);
                     Add(model,"models",true);
                 }

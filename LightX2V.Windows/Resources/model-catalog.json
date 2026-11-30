@@ -1,12 +1,53 @@
 {
   "schemaVersion": 1,
-  "compatibilityVersion": "qwen-image-2.1-bf16-pe-q8-v1",
-  "revisionPolicy": "Compatible files from Hugging Face main or ModelScope master. Repository revisions are not pinned. Explicit download or repair verifies the source-provided file hashes, and source switching requires matching file identities.",
+  "compatibilityVersion": "qwen-image-2.1-turbo-int8-pe-q8-v2",
+  "revisionPolicy": "Standard and PE use compatible releases. INT8 pins the official safetensors hashes across both providers. Explicit download or repair verifies the source-provided file hashes, and source switching requires matching file identities.",
   "minimumGgufBytes": 104857600,
   "models": {
     "turbo": {
       "title": "Qwen-Image-2.1-Turbo",
       "repository": "Qwen/Qwen-Image-2.1-Turbo",
+      "requiredFiles": [
+        "model_index.json",
+        "transformer/config.json",
+        "text_encoder/config.json",
+        "text_encoder/generation_config.json",
+        "vae/config.json",
+        "scheduler/scheduler_config.json",
+        "processor/processor_config.json",
+        "processor/tokenizer.json",
+        "processor/tokenizer_config.json",
+        "processor/chat_template.jinja"
+      ],
+      "downloadDirectories": ["transformer", "text_encoder", "vae", "scheduler", "processor"],
+      "downloadFiles": ["model_index.json", "README.md", "LICENSE"],
+      "jsonProperties": {
+        "model_index.json": {"_class_name": "QwenImage21Pipeline"},
+        "transformer/config.json": {"_class_name": "QwenImage21Transformer2DModel"},
+        "text_encoder/config.json": {"model_type": "qwen3_vl"},
+        "vae/config.json": {"_class_name": "AutoencoderKLQwenImage21"},
+        "scheduler/scheduler_config.json": {"_class_name": "FlowMatchEulerDiscreteScheduler"},
+        "processor/processor_config.json": {"processor_class": "Qwen3VLProcessor"},
+        "processor/tokenizer.json": {"version": "1.0"},
+        "processor/tokenizer_config.json": {"tokenizer_class": "Qwen2Tokenizer"}
+      },
+      "sampleSigmas": [1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568],
+      "weightComponents": {
+        "transformer": {"file": "diffusion_pytorch_model.safetensors", "index": "diffusion_pytorch_model.safetensors.index.json"},
+        "text_encoder": {"file": "model.safetensors", "index": "model.safetensors.index.json"},
+        "vae": {"file": "diffusion_pytorch_model.safetensors", "index": "diffusion_pytorch_model.safetensors.index.json"}
+      }
+    },
+    "int8": {
+      "title": "Qwen-Image-2.1-Turbo-INT8",
+      "repository": "lightx2v/Qwen-Image-2.1-Turbo-INT8",
+      "huggingFaceRevision": "b572c2d129f1f440c1643e1be730ac1336f2d5d5",
+      "expectedWeights": {
+        "text_encoder/model.safetensors": {"size": 17534340584, "sha256": "a1eee8233f3063466dd3b06e857b0a2cf13a77c543908374771d51a546beb2e0"},
+        "transformer/diffusion_pytorch_model-00001-of-00002.safetensors": {"size": 5106988040, "sha256": "e15357399c2af5e1a1ec8141b9705c9898039c45ff07e58e18fee6f0f8f23ebc"},
+        "transformer/diffusion_pytorch_model-00002-of-00002.safetensors": {"size": 2149766744, "sha256": "dbfa96b3c4be889a94872404ef55648987d730c80b6f48caf4f1653efc4353df"},
+        "vae/diffusion_pytorch_model.safetensors": {"size": 675508656, "sha256": "71879ffd5321e6d10c3c87513e2b474b1252efa7f3dec2969214a9bf06a6dd5c"}
+      },
       "requiredFiles": [
         "model_index.json",
         "transformer/config.json",
