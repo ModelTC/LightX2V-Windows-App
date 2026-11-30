@@ -4,7 +4,7 @@
 
 Download and run `LightX2V-Setup.exe`. Choose **Install now**, then **Open LightX2V**. The first-run assistant lets you choose the workspace for your models, environment and outputs.
 
-This is an unsigned preview build. The release page provides the package SHA-256 for checking download integrity. If Windows blocks the app, first confirm that it came from this project's Releases page. You do not need to disable Windows protection or change system security settings.
+This is an unsigned build. The release page provides the package SHA-256 for checking download integrity. If Windows blocks the app, first confirm that it came from this project's Releases page. You do not need to disable Windows protection or change system security settings.
 
 ## Complete first-time setup
 
@@ -13,6 +13,8 @@ Choose your language and workspace, then select a Windows Python executable or c
 For later changes, **General settings** uses three compact cards: language, workspace and PyTorch environment. Environment search and preview preparation do not switch your active workspace until you save. Environment search and installation open in a separate dialog. WSL and a system CUDA Toolkit are not required; the portable package includes .NET.
 
 ## Create your first image
+
+Select **Standard** or **INT8** in the Qwen model picker. The sidebar shows the generation weights required for your selection. Both variants support generation and reference-image editing. The optional PE-T2I and PE-I2I models enhance prompts.
 
 Enter a scene description, choose a size and aspect ratio, and generate. Use the plus button to add reference images. The existing Prompt enhancement switch controls enhancement. For laptops, connect power and close applications using substantial GPU or system memory.
 

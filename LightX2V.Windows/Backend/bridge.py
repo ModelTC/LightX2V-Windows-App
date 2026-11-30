@@ -257,7 +257,7 @@ def run(request, config, parent):
     # current directory is the task folder, so give it an ASCII relative name.
     worker_output = folder / ('generation-' + env['LIGHTX2V_TASK_RUN_ID'] + '.png')
     cmd=[sys.executable,'-X','utf8','-u',str(Path(__file__).with_name('worker.py')),request['repository'],'--model_cls','qwen_image_21','--task',task,'--model_path',request['model'],'--config_json',str(frozen),'--prompt',prompt,'--size',str(height),str(width),'--seed',str(seed),'--save_result_path',worker_output.name]
-    if references: cmd+=['--image_path',','.join(references),'--resolution','512']
+    if references: cmd+=['--image_path',*references,'--resolution','512']
     atomic_json(folder/'invocation.json',{'argv':cmd,'cwd':str(folder),'platform':sys.platform,
         'backend':backend,'profile':profile,
         'environment':{k:env[k] for k in ('PLATFORM','DTYPE','SENSITIVE_LAYER_DTYPE') if k in env}})

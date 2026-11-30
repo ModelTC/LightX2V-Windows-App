@@ -24,6 +24,7 @@ Each channel keeps one app package. Updating Stable replaces its previous packag
 ### Supported models
 
 - [Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo)
+- [Qwen-Image-2.1-Turbo-INT8](https://huggingface.co/lightx2v/Qwen-Image-2.1-Turbo-INT8)
 - [Qwen-Image-2.1-PE-T2I-GGUF-Q8_0](https://huggingface.co/lightx2v/Qwen-Image-2.1-PE-T2I-GGUF-Q8_0)
 - [Qwen-Image-2.1-PE-I2I-GGUF-Q8_0](https://huggingface.co/lightx2v/Qwen-Image-2.1-PE-I2I-GGUF-Q8_0)
 
