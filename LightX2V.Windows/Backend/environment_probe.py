@@ -6,7 +6,7 @@ import re
 import sys
 
 REQUIRED = {'transformers': '5.20.2', 'diffusers': '0.42.0', 'safetensors': '0.8.0',
-            'accelerate': None, 'Pillow': None, 'numpy': None, 'psutil': None,
+            'accelerate': None, 'Pillow': None, 'pillow-heif': None, 'numpy': None, 'psutil': None,
             'loguru': None, 'einops': None, 'imageio': None, 'imageio-ffmpeg': None,
             'opencv-python': None, 'ftfy': None, 'aiohttp': None, 'pydantic': None,
             'prometheus_client': None, 'gguf': None, 'scipy': None, 'sentencepiece': None}
@@ -23,7 +23,7 @@ def probe(request, emit):
         except importlib.metadata.PackageNotFoundError: missing.append(name)
     if missing: raise RuntimeError('Missing or incompatible dependencies: ' + ', '.join(missing))
     # Imports catch broken binary extensions as well as missing metadata.
-    for module in ('PIL.Image', 'numpy', 'safetensors.torch', 'transformers', 'diffusers', 'cv2', 'scipy', 'psutil'):
+    for module in ('PIL.Image', 'pillow_heif', 'numpy', 'safetensors.torch', 'transformers', 'diffusers', 'cv2', 'scipy', 'psutil'):
         emit('log', message='Checking ' + module)
         importlib.import_module(module)
     import torch

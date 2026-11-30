@@ -472,6 +472,16 @@
       "mirror": "https://pypi.tuna.tsinghua.edu.cn/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl"
     },
     {
+      "name": "pillow-heif",
+      "version": "1.9.0",
+      "file": "pillow_heif-1.9.0-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/29/2b/fbe5feca1819436ee8bba7ab5cc3418e391150ac730c00d4dc02fd3e49e6/pillow_heif-1.9.0-cp312-cp312-win_amd64.whl",
+      "sha256": "a5386db4c006163f8b8b1196de9ff0ee7665745cd2c4e195ae23b5b003513f5d",
+      "size": 6633923,
+      "group": "dependency",
+      "mirror": "https://pypi.tuna.tsinghua.edu.cn/packages/29/2b/fbe5feca1819436ee8bba7ab5cc3418e391150ac730c00d4dc02fd3e49e6/pillow_heif-1.9.0-cp312-cp312-win_amd64.whl"
+    },
+    {
       "name": "prometheus_client",
       "version": "0.26.0",
       "file": "prometheus_client-0.26.0-py3-none-any.whl",
@@ -882,10 +892,9 @@
     }
   ],
   "source": {
-    "version": "0.6.1",
-    "revision": "43c6a11bb65b7357f06e9603fa92249bc16b484e",
+    "revision": "acc30da4434bdbf6f3fc825a6ad68d53382d7c70",
     "archive": "lightx2v-native.zip",
-    "sha256": "565e15221063a169729c3924708f35f6ec8a0d1b4700ceb525aaa7ddc421f811",
-    "upstreamArchiveSha256": "6f7f5e8f7b501aefa70bfab019f53ff07b1c216502ca2220f16009b5e10cc126"
+    "sha256": "51071f796f5d77015be8f8b597167f79401ee5ab832ffd626e4ec252c542e0d1",
+    "upstreamArchiveSha256": "8f450baecb4cb4d6530a1b415396306e9d5c3213753fe6f18aa96c8db74861b9"
   }
 }

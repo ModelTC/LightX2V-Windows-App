@@ -46,4 +46,4 @@ General settings includes **Uninstall** with model weights, workspace records, a
 
 With no saved configuration, the welcome window opens. Existing users return to their configured workspace.
 
-The package keeps runtime files in `app` and documentation/licenses in `docs`. Keep both beside the public launcher. Models and workspaces are separate. Inference uses the verified bundled LightX2V 0.6.1 source; an external checkout is never silently used for generation or overwritten.
+The package keeps runtime files in `app` and documentation/licenses in `docs`. Keep both beside the public launcher. Models and workspaces are separate. Inference uses the verified bundled LightX2V source pinned by commit; an external checkout is never silently used for generation or overwritten.

@@ -45,7 +45,7 @@ GitHub Actions compiles, verifies the package and publishes Latest. Behavioral t
 
 The two environment manifests pin the versions, sizes, and SHA-256 hashes of Python, PyTorch, and every wheel. Builds do not resolve the "latest version." `prepare_cuda_profile.py` changes the pinned manifests; run it only when deliberately updating dependencies, followed by renewed acceptance testing.
 
-`LightX2V.Windows/Resources/Setup/lightx2v-native.zip` contains the inference source required at runtime. It is the only large pinned source archive committed to the repository and does not use Git LFS. It is based on LightX2V 0.6.1 commit `43c6a11bb65b7357f06e9603fa92249bc16b484e`. The provenance file records the archive hash and lists the excluded documentation, examples, tests, training packages, and sample media. The contents of the retained files come directly from the official archive. The archive retains upstream licenses.
+`LightX2V.Windows/Resources/Setup/lightx2v-native.zip` contains the inference source required at runtime. It is the only large pinned source archive committed to the repository and does not use Git LFS. It is based on LightX2V commit `acc30da4434bdbf6f3fc825a6ad68d53382d7c70`. The provenance file records the archive hash and lists the excluded documentation, examples, tests, training packages, and sample media. The contents of the retained files come directly from the official archive. The archive retains upstream licenses.
 
 `scripts/llama-runtime.json` lists the files distributed from the pinned llama.cpp archive. Both runtime preparation and package verification use this list. It includes the two prompt-enhancement executables, their DLL dependencies and the dynamically loaded CPU and Vulkan backends.
 

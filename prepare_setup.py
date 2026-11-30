@@ -24,10 +24,10 @@ for item in [manifest['python'], *packages]:
     if Path(item['file']).name != item['file']:
         raise ValueError('Invalid package name')
 source = manifest['source']
-if source.get('version') != '0.6.1' or source['revision'] != '43c6a11bb65b7357f06e9603fa92249bc16b484e':
-    raise ValueError('Expected the fixed LightX2V 0.6.1 source')
+if source['revision'] != 'acc30da4434bdbf6f3fc825a6ad68d53382d7c70':
+    raise ValueError('Expected the fixed LightX2V source commit')
 provenance = json.loads((root.parents[2] / 'third_party/source-provenance.json').read_text(encoding='utf-8'))
-for key in ('version', 'revision', 'sha256', 'upstreamArchiveSha256'):
+for key in ('revision', 'sha256', 'upstreamArchiveSha256'):
     if provenance[key] != source[key]:
         raise ValueError('Source provenance differs: ' + key)
 if (root / source['archive']).resolve() != (root.parents[2] / provenance['archive']).resolve():

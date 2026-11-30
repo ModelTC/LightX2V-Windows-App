@@ -11,6 +11,6 @@
 
 - First-run settings share the three compact language, workspace and Python environment cards with general settings. Save verifies the environment and opens the workspace. Models are downloaded on demand.
 
-- Inference source is fixed to official LightX2V 0.6.1 (`43c6a11bb65b7357f06e9603fa92249bc16b484e`) with unused directories and assets removed during packaging. Retain the original contents of bundled engine files. Both backend profiles must share this source; never resolve a moving branch at build or runtime.
+- Inference source is fixed to official LightX2V commit (`acc30da4434bdbf6f3fc825a6ad68d53382d7c70`) with unused directories and assets removed during packaging. Retain the original contents of bundled engine files. Both backend profiles must share this source; never resolve a moving branch at build or runtime.
 - No current preferences means first-time setup. Do not infer configuration from a developer directory or load workspace history before explicit workspace confirmation. Do not silently import legacy preferences or expose legacy import in the first-run wizard.
 - The public installer is LightX2V-Setup.exe. Its embedded update ZIP has only LightX2V.exe, app and docs at its top level. Keep layout ownership centralized and maintain both legacy package verification and manifest-only uninstall.
