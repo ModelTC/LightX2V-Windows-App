@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = {'.git', 'bin', 'obj', '__pycache__', 'dist', 'artifacts', 'Runtime', '.venv'}
 FORBIDDEN = {'qa', 'models', 'environments', 'outputs', 'UserData', '.env', '.DS_Store', 'source.zip'}
 ARCHIVE = 'LightX2V.Windows/Resources/Setup/lightx2v-native.zip'
+SDK_ARCHIVE = 'LightX2V.Windows/Resources/Setup/cpython-3.12.10-sdk.zip'
 SECRET = re.compile(r'(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN (?:OPENSSH|RSA|EC|DSA) PRIVATE KEY-----|AKIA[0-9A-Z]{16})')
 
 
@@ -33,7 +34,7 @@ def main():
             raise ValueError('Non-regular source candidate: ' + str(relative))
         if set(relative.parts) & (EXCLUDED | FORBIDDEN) or path.suffix.lower() in ('.exe', '.dll', '.safetensors', '.gguf', '.whl', '.log', '.pyc', '.dmp'):
             raise ValueError('Generated or private file in source candidates: ' + str(relative))
-        if path.suffix == '.zip' and relative.as_posix() != ARCHIVE:
+        if path.suffix == '.zip' and relative.as_posix() not in (ARCHIVE, SDK_ARCHIVE):
             raise ValueError('Unexpected source archive: ' + str(relative))
         if path.stat().st_size > 2 * 1024 * 1024 and relative.as_posix() != ARCHIVE:
             raise ValueError('Unexpected large file: ' + str(relative))
