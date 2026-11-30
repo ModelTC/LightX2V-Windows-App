@@ -8,7 +8,7 @@ A native Windows app for local image generation and editing with [Qwen-Image-2.1
 
 | Channel | Windows 11 · x64 | Commit | Date (UTC+8) |
 | --- | --- | --- | --- |
-| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`94d9797`](https://github.com/ModelTC/LightX2V-Windows-App/commit/94d97979c06eb8809b16604022293ebd7be3e314) | 2026-11-30 14:20 |
+| Latest | [Download Latest APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/latest/LightX2V-Setup.exe) | [`792d889`](https://github.com/ModelTC/LightX2V-Windows-App/commit/792d889e0fa454d356f159058d8696d72ec1d847) | 2026-11-30 14:50 |
 | Stable | [⬇️ Download Stable APP](https://github.com/ModelTC/LightX2V-Windows-App/releases/download/stable/LightX2V-Setup.exe) · **⭐ Recommended** | [`e5eb270`](https://github.com/ModelTC/LightX2V-Windows-App/commit/e5eb2709627533c03a20d404fd3bb48419736194) | 2026-11-29 15:03 |
 
 **Downloading with Microsoft Edge.** If Edge says that `LightX2V-Setup.exe` “isn’t commonly downloaded,” first confirm you downloaded it from [this repository’s releases](https://github.com/ModelTC/LightX2V-Windows-App/releases). In the Edge downloads list, hover over the file, click **…** next to its name, and select **Keep**. If Edge asks again, expand **Show more** and click **Keep anyway**.
